@@ -1,0 +1,151 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import {
+  FlatList,
+  ImageBackground,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { PlaceFilter, PlaceWithRating } from '../../src/domain/types';
+import { useI18n } from '../../src/i18n/I18nContext';
+import { listCities, listPlaces } from '../../src/repositories/places';
+import { listMedia } from '../../src/repositories/media';
+import { useTheme } from '../../src/theme/ThemeContext';
+import { FilterBar } from '../../src/ui/FilterBar';
+import { RatingBadge } from '../../src/ui/RatingBadge';
+
+export default function PlacesScreen() {
+  const { palette } = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const [places, setPlaces] = useState<PlaceWithRating[]>([]);
+  const [covers, setCovers] = useState<Record<number, string>>({});
+  const [cities, setCities] = useState<string[]>([]);
+  const [filter, setFilter] = useState<PlaceFilter>({});
+
+  const load = useCallback(async (f: PlaceFilter) => {
+    const [rows, cityList, media] = await Promise.all([
+      listPlaces(f),
+      listCities(),
+      listMedia({ kind: 'place_photo' }),
+    ]);
+    const map: Record<number, string> = {};
+    for (const m of media) {
+      if (m.placeId != null && map[m.placeId] == null) map[m.placeId] = m.path;
+    }
+    setPlaces(rows);
+    setCovers(map);
+    setCities(cityList);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load(filter);
+    }, [filter, load])
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
+      <FlatList
+        data={places}
+        keyExtractor={(p) => String(p.id)}
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <FilterBar filter={filter} onChange={setFilter} cities={cities} />
+        }
+        ListEmptyComponent={
+          <Text style={[styles.empty, { color: palette.textMuted }]}>
+            {t('noPlaces')}
+          </Text>
+        }
+        renderItem={({ item }) => (
+          <PlaceCard
+            place={item}
+            cover={covers[item.id]}
+            onPress={() => router.push(`/place/${item.id}`)}
+          />
+        )}
+      />
+      <Pressable
+        style={[styles.fab, { backgroundColor: palette.primary }]}
+        onPress={() => router.push('/place/edit')}
+      >
+        <Ionicons name="add" size={30} color={palette.primaryText} />
+      </Pressable>
+    </View>
+  );
+}
+
+function PlaceCard({
+  place,
+  cover,
+  onPress,
+}: {
+  place: PlaceWithRating;
+  cover?: string;
+  onPress: () => void;
+}) {
+  const { palette } = useTheme();
+  return (
+    <Pressable onPress={onPress} style={styles.cardWrap}>
+      <ImageBackground
+        source={cover ? { uri: cover } : undefined}
+        style={[styles.card, { backgroundColor: palette.surfaceAlt }]}
+        imageStyle={styles.cardImage}
+      >
+        <View style={styles.overlay} />
+        <View style={styles.badgeTop}>
+          <RatingBadge value={place.avgRating} size="lg" />
+        </View>
+        <View style={styles.cardFooter}>
+          <Text style={styles.cardTitle} numberOfLines={1}>
+            {place.name}
+          </Text>
+          <Text style={styles.cardSub} numberOfLines={1}>
+            {place.category}
+            {place.city ? ` · ${place.city}` : ''}
+            {place.visitCount ? ` · ${place.visitCount} ` : ''}
+          </Text>
+        </View>
+      </ImageBackground>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { padding: 16, gap: 14, paddingBottom: 90 },
+  empty: { textAlign: 'center', marginTop: 40, fontSize: 15 },
+  cardWrap: { borderRadius: 18, overflow: 'hidden' },
+  card: { height: 190, justifyContent: 'space-between' },
+  cardImage: { borderRadius: 18 },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.28)',
+  },
+  badgeTop: { padding: 12, alignItems: 'flex-end' },
+  cardFooter: { padding: 14 },
+  cardTitle: { color: '#fff', fontSize: 22, fontWeight: '800' },
+  cardSub: { color: '#e6e6e6', fontSize: 14, marginTop: 2, fontWeight: '600' },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 24,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+  },
+});
