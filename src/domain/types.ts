@@ -10,6 +10,8 @@ export interface Place {
   city: string | null;
   notes: string | null;
   createdAt: string;
+  toTry: boolean;
+  favorite: boolean;
 }
 
 export interface Visit {
@@ -55,4 +57,6 @@ export interface PlaceFilter {
   minRating?: number;
   minPrice?: number;
   maxPrice?: number;
+  toTry?: boolean;
+  favorite?: boolean;
 }

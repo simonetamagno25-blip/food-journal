@@ -107,7 +107,7 @@ export default function PlaceEdit() {
 
     let placeId: number;
     if (isNew) {
-      placeId = await createPlace(input);
+      placeId = await createPlace({ ...input, toTry: false, favorite: false });
       const spendNum = pricePaid.trim()
         ? Number(pricePaid.replace(',', '.'))
         : null;
