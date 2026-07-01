@@ -27,6 +27,8 @@ export async function addVisit(v: Omit<Visit, 'id'>): Promise<number> {
     `INSERT INTO visits (place_id, date, rating, spend, notes) VALUES (?, ?, ?, ?, ?)`,
     [v.placeId, v.date, v.rating, v.spend, v.notes]
   );
+  // A visited place is no longer "to try".
+  await db.runAsync(`UPDATE places SET to_try = 0 WHERE id = ?`, [v.placeId]);
   return res.lastInsertRowId;
 }
 

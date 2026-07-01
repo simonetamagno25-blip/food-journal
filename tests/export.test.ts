@@ -27,3 +27,16 @@ test('csv has header and escapes commas', () => {
   expect(csv.split('\n')[0]).toMatch(/place_name,category/);
   expect(csv).toMatch(/"Da,Mario"/);
 });
+
+test('csv includes favorite and to_try columns', () => {
+  const bb: any = {
+    version: 1,
+    places: [{ id: 1, name: 'P', category: 'Bar', address: null, city: 'Roma', notes: null, createdAt: '2026-01-01', toTry: false, favorite: true }],
+    visits: [{ id: 1, placeId: 1, date: '2026-07-01', rating: 9, spend: 20, notes: null }],
+    dishes: [],
+    media: [],
+  };
+  const csv = toCsv(bb);
+  expect(csv.split('\n')[0]).toBe('place_name,category,city,favorite,to_try,date,rating,spend,notes');
+  expect(csv.split('\n')[1]).toContain(',1,0,');
+});

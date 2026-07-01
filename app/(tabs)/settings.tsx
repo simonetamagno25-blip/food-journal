@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -16,15 +16,29 @@ import { toCsv, toJson } from '../../src/domain/export';
 import { parseBackup } from '../../src/domain/import';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { Lang, LANGUAGES } from '../../src/i18n/strings';
+import { latestAutoBackup } from '../../src/repositories/autoBackup';
 import { loadBackup, restoreBackup } from '../../src/repositories/backup';
 import { useTheme } from '../../src/theme/ThemeContext';
-import { ACCENT_PRESETS, ThemeMode } from '../../src/theme/themes';
+import ColorPicker, { HueCircular } from 'reanimated-color-picker';
+import {
+  hexToHue,
+  HUE_PRESETS,
+  NEUTRAL_HUE,
+  ThemeMode,
+} from '../../src/theme/themes';
 import { Button, Dropdown, Segmented } from '../../src/ui/Controls';
 
 export default function Settings() {
-  const { palette, mode, setMode, accent, setAccent } = useTheme();
+  const { palette, mode, setMode, hue, setHue } = useTheme();
   const { t, lang, setLang } = useI18n();
   const [dataOpen, setDataOpen] = useState(false);
+  const [lastAuto, setLastAuto] = useState<{ uri: string; date: string } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (dataOpen) latestAutoBackup().then(setLastAuto);
+  }, [dataOpen]);
 
   const stamp = () => new Date().toISOString().slice(0, 10).replace(/-/g, '');
 
@@ -80,20 +94,32 @@ export default function Settings() {
       />
 
       <Text style={[styles.section, { color: palette.textMuted }]}>{t('appColor')}</Text>
+      <ColorPicker
+        value={`hsl(${hue === NEUTRAL_HUE ? 0 : hue}, 100%, 50%)`}
+        onCompleteJS={(c) => setHue(hexToHue(c.hex))}
+        style={styles.wheelWrap}
+      >
+        <HueCircular
+          thumbSize={28}
+          style={styles.wheel}
+          containerStyle={{ backgroundColor: palette.bg }}
+        />
+      </ColorPicker>
       <View style={styles.swatchRow}>
-        {ACCENT_PRESETS.map((c) => (
+        {HUE_PRESETS.map((h) => (
           <Pressable
-            key={c}
-            onPress={() => setAccent(c)}
+            key={h}
+            onPress={() => setHue(h)}
             style={[
               styles.swatch,
               {
-                backgroundColor: c,
-                borderColor: accent === c ? palette.text : 'transparent',
+                backgroundColor:
+                  h === NEUTRAL_HUE ? 'hsl(0, 0%, 55%)' : `hsl(${h}, 85%, 55%)`,
+                borderColor: hue === h ? palette.text : 'transparent',
               },
             ]}
           >
-            {accent === c ? (
+            {hue === h ? (
               <Ionicons name="checkmark" size={20} color="#fff" />
             ) : null}
           </Pressable>
@@ -148,6 +174,28 @@ export default function Settings() {
               <Button title={t('exportJson')} onPress={() => exportFile('json')} />
               <Button title={t('exportCsv')} onPress={() => exportFile('csv')} />
               <Button title={t('importJson')} variant="ghost" onPress={importJson} />
+              {lastAuto ? (
+                <>
+                  <Text
+                    style={{
+                      color: palette.textMuted,
+                      textAlign: 'center',
+                      marginTop: 4,
+                    }}
+                  >
+                    {t('lastAutoBackup')}: {lastAuto.date}
+                  </Text>
+                  <Button
+                    title={t('shareAutoBackup')}
+                    variant="ghost"
+                    onPress={() =>
+                      Sharing.shareAsync(lastAuto.uri, {
+                        mimeType: 'application/json',
+                      })
+                    }
+                  />
+                </>
+              ) : null}
             </View>
           </Pressable>
         </Pressable>
@@ -159,6 +207,8 @@ export default function Settings() {
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   section: { fontSize: 14, fontWeight: '700', marginTop: 22, marginBottom: 10 },
+  wheelWrap: { alignItems: 'center', marginBottom: 14 },
+  wheel: { width: 230, height: 230 },
   swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   swatch: {
     width: 44,

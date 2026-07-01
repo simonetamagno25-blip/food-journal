@@ -6,6 +6,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
@@ -39,6 +40,7 @@ export default function PlaceEdit() {
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [notes, setNotes] = useState('');
+  const [toTry, setToTry] = useState(false);
   // First-visit fields (create mode only)
   const [rating, setRating] = useState<number>(8);
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -61,6 +63,7 @@ export default function PlaceEdit() {
       setAddress(p.address ?? '');
       setCity(p.city ?? '');
       setNotes(p.notes ?? '');
+      setToTry(p.toTry);
       const existing = await listMedia({ placeId: id });
       setMedia(
         existing
@@ -107,20 +110,23 @@ export default function PlaceEdit() {
 
     let placeId: number;
     if (isNew) {
-      placeId = await createPlace(input);
-      const spendNum = pricePaid.trim()
-        ? Number(pricePaid.replace(',', '.'))
-        : null;
-      await addVisit({
-        placeId,
-        date: date.trim() || new Date().toISOString().slice(0, 10),
-        rating,
-        spend: spendNum != null && !isNaN(spendNum) ? spendNum : null,
-        notes: null,
-      });
+      placeId = await createPlace({ ...input, toTry, favorite: false });
+      // A "to try" place has not been visited yet: no first visit to record.
+      if (!toTry) {
+        const spendNum = pricePaid.trim()
+          ? Number(pricePaid.replace(',', '.'))
+          : null;
+        await addVisit({
+          placeId,
+          date: date.trim() || new Date().toISOString().slice(0, 10),
+          rating,
+          spend: spendNum != null && !isNaN(spendNum) ? spendNum : null,
+          notes: null,
+        });
+      }
     } else {
       placeId = id!;
-      await updatePlace(id!, input);
+      await updatePlace(id!, { ...input, toTry });
     }
 
     for (const rid of removedIds) await deleteMedia(rid);
@@ -176,7 +182,18 @@ export default function PlaceEdit() {
       <Field label={t('address')} value={address} onChangeText={setAddress} />
       <Field label={t('city')} value={city} onChangeText={setCity} />
 
-      {isNew && (
+      <View style={styles.switchRow}>
+        <Text style={[styles.label, { color: palette.textMuted }]}>
+          {t('toTry')}
+        </Text>
+        <Switch
+          value={toTry}
+          onValueChange={setToTry}
+          trackColor={{ true: palette.primary }}
+        />
+      </View>
+
+      {isNew && !toTry && (
         <>
           <Text style={[styles.label, { color: palette.textMuted }]}>
             {t('firstVisit')}
@@ -246,6 +263,12 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '700', marginBottom: 6, marginTop: 4 },
   subLabel: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
   addCatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8 },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
   addCatBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   mediaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10 },
   thumbWrap: { position: 'relative' },

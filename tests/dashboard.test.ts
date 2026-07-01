@@ -5,6 +5,7 @@ import { createPlace } from '../src/repositories/places';
 import { addVisit } from '../src/repositories/visits';
 import {
   getDashboardData,
+  localYMD,
   periodThreshold,
 } from '../src/repositories/dashboard';
 
@@ -27,8 +28,11 @@ test('getDashboardData filters visits by period', async () => {
     address: null,
     city: null,
     notes: null,
+    toTry: false,
+    favorite: false,
   });
-  const today = new Date().toISOString().slice(0, 10);
+  // Local date, matching how periodThreshold computes "today".
+  const today = localYMD(new Date());
   await addVisit({ placeId: p, date: '2000-01-01', rating: 4, spend: 10, notes: null });
   await addVisit({ placeId: p, date: today, rating: 8, spend: 20, notes: null });
 

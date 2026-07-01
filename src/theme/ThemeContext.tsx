@@ -6,31 +6,46 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { DEFAULT_ACCENT, Palette, ThemeMode, palettes } from './themes';
+import {
+  buildPalette,
+  DEFAULT_HUE,
+  Palette,
+  resolveInitialHue,
+  ThemeMode,
+} from './themes';
 
 const MODE_KEY = 'fj.theme';
-const ACCENT_KEY = 'fj.accent';
+const HUE_KEY = 'fj.hue';
+const LEGACY_ACCENT_KEY = 'fj.accent';
 
 interface ThemeContextValue {
   palette: Palette;
   mode: ThemeMode;
   setMode: (m: ThemeMode) => void;
-  accent: string;
-  setAccent: (c: string) => void;
+  hue: number;
+  setHue: (h: number) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>('dark');
-  const [accent, setAccentState] = useState<string>(DEFAULT_ACCENT);
+  const [hue, setHueState] = useState<number>(DEFAULT_HUE);
 
   useEffect(() => {
     AsyncStorage.getItem(MODE_KEY).then((v) => {
       if (v === 'dark' || v === 'light') setModeState(v);
     });
-    AsyncStorage.getItem(ACCENT_KEY).then((v) => {
-      if (v) setAccentState(v);
+    Promise.all([
+      AsyncStorage.getItem(HUE_KEY),
+      AsyncStorage.getItem(LEGACY_ACCENT_KEY),
+    ]).then(([stored, legacy]) => {
+      const h = resolveInitialHue(stored, legacy);
+      setHueState(h);
+      if (stored == null) {
+        AsyncStorage.setItem(HUE_KEY, String(h));
+        AsyncStorage.removeItem(LEGACY_ACCENT_KEY);
+      }
     });
   }, []);
 
@@ -39,21 +54,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(MODE_KEY, m);
   };
 
-  const setAccent = (c: string) => {
-    setAccentState(c);
-    AsyncStorage.setItem(ACCENT_KEY, c);
+  const setHue = (h: number) => {
+    setHueState(h);
+    AsyncStorage.setItem(HUE_KEY, String(h));
   };
 
-  const value = useMemo<ThemeContextValue>(() => {
-    const base = palettes[mode];
-    return {
-      palette: { ...base, primary: accent },
-      mode,
-      setMode,
-      accent,
-      setAccent,
-    };
-  }, [mode, accent]);
+  const value = useMemo<ThemeContextValue>(
+    () => ({ palette: buildPalette(mode, hue), mode, setMode, hue, setHue }),
+    [mode, hue]
+  );
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

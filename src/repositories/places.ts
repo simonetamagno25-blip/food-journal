@@ -9,6 +9,8 @@ type PlaceRow = {
   city: string | null;
   notes: string | null;
   created_at: string;
+  to_try: number;
+  favorite: number;
 };
 
 function mapPlace(r: PlaceRow): Place {
@@ -20,6 +22,8 @@ function mapPlace(r: PlaceRow): Place {
     city: r.city,
     notes: r.notes,
     createdAt: r.created_at,
+    toTry: r.to_try === 1,
+    favorite: r.favorite === 1,
   };
 }
 
@@ -29,9 +33,10 @@ export async function createPlace(
   const db = getDb();
   const createdAt = new Date().toISOString();
   const res = await db.runAsync(
-    `INSERT INTO places (name, category, address, city, notes, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [input.name, input.category, input.address, input.city, input.notes, createdAt]
+    `INSERT INTO places (name, category, address, city, notes, created_at, to_try, favorite)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [input.name, input.category, input.address, input.city, input.notes,
+     createdAt, input.toTry ? 1 : 0, input.favorite ? 1 : 0]
   );
   return res.lastInsertRowId;
 }
@@ -39,7 +44,8 @@ export async function createPlace(
 export async function getPlace(id: number): Promise<Place | null> {
   const db = getDb();
   const row = await db.getFirstAsync<PlaceRow>(
-    `SELECT id, name, category, address, city, notes, created_at FROM places WHERE id = ?`,
+    `SELECT id, name, category, address, city, notes, created_at, to_try, favorite
+     FROM places WHERE id = ?`,
     [id]
   );
   return row ? mapPlace(row) : null;
@@ -58,11 +64,20 @@ export async function updatePlace(
     address: 'address',
     city: 'city',
     notes: 'notes',
+    toTry: 'to_try',
+    favorite: 'favorite',
   };
   for (const [key, col] of Object.entries(map)) {
     if (key in input) {
+      const raw = (input as Record<string, unknown>)[key];
       cols.push(`${col} = ?`);
-      vals.push((input as Record<string, string | number | null>)[key] ?? null);
+      vals.push(
+        typeof raw === 'boolean'
+          ? raw
+            ? 1
+            : 0
+          : ((raw as string | number | null) ?? null)
+      );
     }
   }
   if (cols.length === 0) return;
@@ -104,6 +119,8 @@ export async function listPlaces(
     where.push(`p.city = ?`);
     params.push(f.city);
   }
+  if (f.favorite) where.push(`p.favorite = 1`);
+  if (f.toTry) where.push(`p.to_try = 1`);
 
   const having: string[] = [];
   if (f.minRating != null) {
@@ -121,6 +138,7 @@ export async function listPlaces(
 
   const sql = `
     SELECT p.id, p.name, p.category, p.address, p.city, p.notes, p.created_at,
+           p.to_try, p.favorite,
            AVG(v.rating) AS avgRating, COUNT(v.id) AS visitCount,
            AVG(v.spend) AS avgSpend, SUM(v.spend) AS totalSpend
     FROM places p

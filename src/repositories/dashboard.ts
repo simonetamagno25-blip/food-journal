@@ -3,18 +3,28 @@ import { Dish, PlaceWithRating } from '../domain/types';
 
 export type Period = 'all' | 'day' | 'week' | 'month' | 'year';
 
+/** YYYY-MM-DD in the device's local timezone (visit dates are local dates). */
+export function localYMD(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 /** Inclusive lower-bound date (YYYY-MM-DD) for a period, or null for "all". */
 export function periodThreshold(period: Period, now = new Date()): string | null {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
+  const [y, m, d] = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ];
   switch (period) {
     case 'day':
       return `${y}-${m}-${d}`;
     case 'week': {
       const past = new Date(now);
       past.setDate(now.getDate() - 6);
-      return past.toISOString().slice(0, 10);
+      return localYMD(past);
     }
     case 'month':
       return `${y}-${m}-01`;
@@ -42,6 +52,7 @@ export async function getDashboardData(period: Period): Promise<DashboardData> {
   // Places that have at least one visit in the period, with their in-period stats.
   const placeRows = await db.getAllAsync<any>(
     `SELECT p.id, p.name, p.category, p.address, p.city, p.notes, p.created_at,
+            p.to_try, p.favorite,
             AVG(v.rating) AS avgRating, COUNT(v.id) AS visitCount,
             AVG(v.spend) AS avgSpend, SUM(v.spend) AS totalSpend
      FROM places p
@@ -59,6 +70,8 @@ export async function getDashboardData(period: Period): Promise<DashboardData> {
     city: r.city,
     notes: r.notes,
     createdAt: r.created_at,
+    toTry: r.to_try === 1,
+    favorite: r.favorite === 1,
     avgRating: r.avgRating != null ? Math.round(r.avgRating * 10) / 10 : null,
     visitCount: r.visitCount,
     avgSpend: r.avgSpend != null ? Math.round(r.avgSpend * 100) / 100 : null,

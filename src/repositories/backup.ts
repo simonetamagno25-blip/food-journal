@@ -17,6 +17,8 @@ export async function loadBackup(): Promise<Backup> {
     city: r.city,
     notes: r.notes,
     createdAt: r.created_at,
+    toTry: r.to_try === 1,
+    favorite: r.favorite === 1,
   }));
   const visits: Visit[] = visitRows.map((r) => ({
     id: r.id,
@@ -54,9 +56,10 @@ export async function restoreBackup(b: Backup): Promise<void> {
   );
   for (const p of b.places) {
     await db.runAsync(
-      `INSERT INTO places (id, name, category, address, city, notes, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [p.id, p.name, p.category, p.address, p.city, p.notes, p.createdAt]
+      `INSERT INTO places (id, name, category, address, city, notes, created_at, to_try, favorite)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [p.id, p.name, p.category, p.address, p.city, p.notes, p.createdAt,
+       p.toTry ? 1 : 0, p.favorite ? 1 : 0]
     );
   }
   for (const v of b.visits) {

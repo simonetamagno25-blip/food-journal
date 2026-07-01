@@ -22,6 +22,8 @@ test('create then read a place', async () => {
     address: null,
     city: 'Roma',
     notes: null,
+    toTry: false,
+    favorite: false,
   });
   const p = await getPlace(id);
   expect(p?.name).toBe('Da Mario');
@@ -35,6 +37,8 @@ test('filter by category', async () => {
     address: null,
     city: 'Roma',
     notes: null,
+    toTry: false,
+    favorite: false,
   });
   await createPlace({
     name: 'B',
@@ -42,9 +46,38 @@ test('filter by category', async () => {
     address: null,
     city: 'Milano',
     notes: null,
+    toTry: false,
+    favorite: false,
   });
   const r = await listPlaces({ category: 'Bar' });
   expect(r.map((p) => p.name)).toEqual(['A']);
+});
+
+test('favorite and toTry are stored and filterable', async () => {
+  await createPlace({
+    name: 'Fav', category: 'Bar', address: null, city: null, notes: null,
+    toTry: false, favorite: true,
+  });
+  await createPlace({
+    name: 'Wish', category: 'Bar', address: null, city: null, notes: null,
+    toTry: true, favorite: false,
+  });
+  expect((await listPlaces({ favorite: true })).map((p) => p.name)).toEqual(['Fav']);
+  expect((await listPlaces({ toTry: true })).map((p) => p.name)).toEqual(['Wish']);
+  const all = await listPlaces();
+  expect(all.find((p) => p.name === 'Fav')?.favorite).toBe(true);
+  expect(all.find((p) => p.name === 'Wish')?.toTry).toBe(true);
+});
+
+test('updatePlace toggles favorite and toTry', async () => {
+  const id = await createPlace({
+    name: 'P', category: 'Bar', address: null, city: null, notes: null,
+    toTry: false, favorite: false,
+  });
+  await updatePlace(id, { favorite: true, toTry: true });
+  const p = await getPlace(id);
+  expect(p?.favorite).toBe(true);
+  expect(p?.toTry).toBe(true);
 });
 
 test('update and delete', async () => {
@@ -54,6 +87,8 @@ test('update and delete', async () => {
     address: null,
     city: null,
     notes: null,
+    toTry: false,
+    favorite: false,
   });
   await updatePlace(id, { name: 'Y' });
   expect((await getPlace(id))?.name).toBe('Y');

@@ -22,7 +22,12 @@ export function parseBackup(json: string): Backup {
   }
   return {
     version: 1,
-    places: b.places as Backup['places'],
+    // Older backups predate the flags; default them to false.
+    places: (b.places as Record<string, unknown>[]).map((p) => ({
+      ...(p as unknown as Backup['places'][number]),
+      toTry: p.toTry === true,
+      favorite: p.favorite === true,
+    })),
     visits: b.visits as Backup['visits'],
     dishes: b.dishes as Backup['dishes'],
     media: b.media as Backup['media'],
