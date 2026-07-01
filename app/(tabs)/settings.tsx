@@ -18,11 +18,11 @@ import { useI18n } from '../../src/i18n/I18nContext';
 import { Lang, LANGUAGES } from '../../src/i18n/strings';
 import { loadBackup, restoreBackup } from '../../src/repositories/backup';
 import { useTheme } from '../../src/theme/ThemeContext';
-import { ACCENT_PRESETS, ThemeMode } from '../../src/theme/themes';
+import { HUE_PRESETS, NEUTRAL_HUE, ThemeMode } from '../../src/theme/themes';
 import { Button, Dropdown, Segmented } from '../../src/ui/Controls';
 
 export default function Settings() {
-  const { palette, mode, setMode, accent, setAccent } = useTheme();
+  const { palette, mode, setMode, hue, setHue } = useTheme();
   const { t, lang, setLang } = useI18n();
   const [dataOpen, setDataOpen] = useState(false);
 
@@ -81,19 +81,20 @@ export default function Settings() {
 
       <Text style={[styles.section, { color: palette.textMuted }]}>{t('appColor')}</Text>
       <View style={styles.swatchRow}>
-        {ACCENT_PRESETS.map((c) => (
+        {HUE_PRESETS.map((h) => (
           <Pressable
-            key={c}
-            onPress={() => setAccent(c)}
+            key={h}
+            onPress={() => setHue(h)}
             style={[
               styles.swatch,
               {
-                backgroundColor: c,
-                borderColor: accent === c ? palette.text : 'transparent',
+                backgroundColor:
+                  h === NEUTRAL_HUE ? 'hsl(0, 0%, 55%)' : `hsl(${h}, 85%, 55%)`,
+                borderColor: hue === h ? palette.text : 'transparent',
               },
             ]}
           >
-            {accent === c ? (
+            {hue === h ? (
               <Ionicons name="checkmark" size={20} color="#fff" />
             ) : null}
           </Pressable>
