@@ -1,0 +1,104 @@
+====================================================================
+FOOD JOURNAL - ELENCO COMPLETO DELLE FUNZIONALITA'
+(aggiornato al 2 luglio 2026)
+====================================================================
+
+App mobile personale, 100% offline (nessun account, nessun cloud):
+tutti i dati restano sul telefono, in un database SQLite locale.
+
+--------------------------------------------------------------------
+1. BACHECA (dashboard)
+--------------------------------------------------------------------
+- Statistiche filtrabili per periodo: Tutto / Giorno / Settimana /
+  Mese / Anno
+- Numero di locali visitati
+- Voto medio complessivo
+- Spesa totale (somma di quanto pagato nelle visite)
+- Locale preferito (quello col voto medio piu' alto nel periodo)
+- Piatto preferito (quello col voto piu' alto)
+- Bottone "Dove andiamo stasera?": pesca un locale a caso tra i
+  tuoi, con filtri opzionali per categoria e citta'. La scelta e'
+  pesata sui voti (i locali che ti sono piaciuti di piu' escono piu'
+  spesso; i posti nuovi senza voto hanno comunque una chance).
+  Dal risultato puoi aprire la scheda del locale o ripescare.
+
+--------------------------------------------------------------------
+2. LOCALI
+--------------------------------------------------------------------
+- Elenco dei tuoi locali come card con foto di copertina, nome,
+  categoria, citta', numero visite e badge del voto medio colorato
+  (rosso = basso, verde = alto)
+- Ricerca per nome
+- Filtri rapidi: Preferiti (stella), Da provare, categoria, voto
+  minimo, fascia di prezzo, citta'
+- Aggiunta locale con: nome, categoria, indirizzo, citta', note
+  personali, foto del locale, foto del menu, PDF del menu
+- Categorie predefinite (Ristorante, Pizzeria, Pub, Bar...) +
+  possibilita' di crearne di nuove
+- Prima visita registrabile direttamente alla creazione (voto 1-10,
+  data, prezzo pagato)
+- Interruttore "Da provare": segna un locale che non hai ancora
+  visitato (niente prima visita); appare con un badge dedicato
+  nelle liste e il flag sparisce da solo alla prima visita
+  registrata
+- Preferiti: stella nella scheda del locale per marcare i posti del
+  cuore, con filtro rapido nell'elenco
+
+--------------------------------------------------------------------
+3. SCHEDA LOCALE
+--------------------------------------------------------------------
+- Intestazione con nome, categoria, citta', indirizzo, badge voto
+  medio, stella preferito, eventuale etichetta "Da provare"
+- Galleria foto (del locale e dei piatti)
+- Note personali
+- Menu: foto e PDF, apribili/condivisibili
+- Storico visite: data, voto, spesa, note; eliminazione singola
+- Piatti provati: nome, prezzo, voto, foto; tocca per modificare
+- Aggiungi visita (data, voto 1-10, spesa, note)
+- Aggiungi piatto (nome, prezzo, voto, commenti, foto)
+- Modifica ed eliminazione del locale (con tutti i dati collegati)
+
+--------------------------------------------------------------------
+4. PIATTI
+--------------------------------------------------------------------
+- Elenco di tutti i piatti provati in tutti i locali, con foto,
+  voto, prezzo e locale di provenienza
+- Tocca un piatto per modificarlo
+
+--------------------------------------------------------------------
+5. IMPOSTAZIONI
+--------------------------------------------------------------------
+- Tema Scuro / Chiaro
+- Colore app: RUOTA DEI COLORI circolare (trascini il pallino per
+  scegliere qualsiasi tonalita') + 10 preset rapidi (incluso il
+  grigio neutro). Il colore scelto tinge TUTTA l'app: sfondi, card,
+  bordi, bottoni ed evidenziazioni, sia in tema scuro che chiaro.
+  Leggibilita' sempre garantita (saturazione e luminosita' le
+  gestisce l'app).
+- Lingua: Italiano, English, Espanol, Francais, Deutsch, Portugues
+- Gestione dati:
+  * Esporta JSON (backup completo condivisibile)
+  * Esporta CSV (visite in formato tabella, apribile in Excel)
+  * Importa JSON (ripristina un backup, anche vecchio)
+  * Data dell'ultimo backup automatico + condivisione dello stesso
+
+--------------------------------------------------------------------
+6. BACKUP AUTOMATICO
+--------------------------------------------------------------------
+- A ogni avvio l'app salva da sola un backup JSON completo
+  (massimo uno al giorno) in una cartella interna
+- Conserva le ultime 5 copie, le piu' vecchie vengono eliminate
+- Nessuna configurazione necessaria: funziona e basta
+
+--------------------------------------------------------------------
+NOTE TECNICHE (per chi sviluppa)
+--------------------------------------------------------------------
+- Expo SDK 57 / React Native + TypeScript, router a tab
+- Database SQLite locale con migrazioni automatiche (i dati
+  esistenti sopravvivono agli aggiornamenti dell'app)
+- Ruota colori: libreria reanimated-color-picker (puro JS,
+  compatibile con APK standalone)
+- 38 test automatici (Jest); comandi: npm test, npx tsc --noEmit,
+  npx expo start
+- Documentazione: README.md, specifiche e piani in docs/superpowers/
+====================================================================
