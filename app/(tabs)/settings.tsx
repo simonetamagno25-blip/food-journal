@@ -101,7 +101,8 @@ export default function Settings() {
       >
         <HueCircular
           thumbSize={28}
-          containerStyle={[styles.wheel, { backgroundColor: palette.bg }]}
+          style={styles.wheel}
+          containerStyle={{ backgroundColor: palette.bg }}
         />
       </ColorPicker>
       <View style={styles.swatchRow}>
