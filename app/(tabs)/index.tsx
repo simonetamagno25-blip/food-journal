@@ -1,21 +1,23 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { computeStats, DashboardStats } from '../../src/domain/stats';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { getDashboardData, Period } from '../../src/repositories/dashboard';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Segmented } from '../../src/ui/Controls';
 import { StatCard } from '../../src/ui/StatCard';
+import { SuggestModal } from '../../src/ui/SuggestModal';
 
 const PERIODS: Period[] = ['all', 'day', 'week', 'month', 'year'];
 
 export default function Dashboard() {
   const { palette } = useTheme();
   const { t } = useI18n();
-  const router = useRouter();
   const [period, setPeriod] = useState<Period>('all');
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [suggestOpen, setSuggestOpen] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -84,6 +86,17 @@ export default function Dashboard() {
       ) : (
         <Text style={{ color: palette.textMuted }}>—</Text>
       )}
+
+      <Pressable
+        onPress={() => setSuggestOpen(true)}
+        style={[styles.suggestBtn, { backgroundColor: palette.primary }]}
+      >
+        <Ionicons name="dice-outline" size={22} color={palette.primaryText} />
+        <Text style={{ color: palette.primaryText, fontSize: 16, fontWeight: '800' }}>
+          {t('whereTonight')}
+        </Text>
+      </Pressable>
+      <SuggestModal visible={suggestOpen} onClose={() => setSuggestOpen(false)} />
     </ScrollView>
   );
 }
@@ -92,4 +105,13 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
   row: { flexDirection: 'row', gap: 12 },
   section: { fontSize: 14, fontWeight: '700', marginTop: 12 },
+  suggestBtn: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    borderRadius: 14,
+    marginTop: 16,
+  },
 });
