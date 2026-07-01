@@ -18,7 +18,13 @@ import { useI18n } from '../../src/i18n/I18nContext';
 import { Lang, LANGUAGES } from '../../src/i18n/strings';
 import { loadBackup, restoreBackup } from '../../src/repositories/backup';
 import { useTheme } from '../../src/theme/ThemeContext';
-import { HUE_PRESETS, NEUTRAL_HUE, ThemeMode } from '../../src/theme/themes';
+import ColorPicker, { HueCircular } from 'reanimated-color-picker';
+import {
+  hexToHue,
+  HUE_PRESETS,
+  NEUTRAL_HUE,
+  ThemeMode,
+} from '../../src/theme/themes';
 import { Button, Dropdown, Segmented } from '../../src/ui/Controls';
 
 export default function Settings() {
@@ -80,6 +86,16 @@ export default function Settings() {
       />
 
       <Text style={[styles.section, { color: palette.textMuted }]}>{t('appColor')}</Text>
+      <ColorPicker
+        value={`hsl(${hue === NEUTRAL_HUE ? 0 : hue}, 100%, 50%)`}
+        onCompleteJS={(c) => setHue(hexToHue(c.hex))}
+        style={styles.wheelWrap}
+      >
+        <HueCircular
+          thumbSize={28}
+          containerStyle={[styles.wheel, { backgroundColor: palette.bg }]}
+        />
+      </ColorPicker>
       <View style={styles.swatchRow}>
         {HUE_PRESETS.map((h) => (
           <Pressable
@@ -160,6 +176,8 @@ export default function Settings() {
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   section: { fontSize: 14, fontWeight: '700', marginTop: 22, marginBottom: 10 },
+  wheelWrap: { alignItems: 'center', marginBottom: 14 },
+  wheel: { width: 230, height: 230 },
   swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   swatch: {
     width: 44,
