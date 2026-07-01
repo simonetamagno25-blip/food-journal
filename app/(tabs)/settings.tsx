@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -16,6 +16,7 @@ import { toCsv, toJson } from '../../src/domain/export';
 import { parseBackup } from '../../src/domain/import';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { Lang, LANGUAGES } from '../../src/i18n/strings';
+import { latestAutoBackup } from '../../src/repositories/autoBackup';
 import { loadBackup, restoreBackup } from '../../src/repositories/backup';
 import { useTheme } from '../../src/theme/ThemeContext';
 import ColorPicker, { HueCircular } from 'reanimated-color-picker';
@@ -31,6 +32,13 @@ export default function Settings() {
   const { palette, mode, setMode, hue, setHue } = useTheme();
   const { t, lang, setLang } = useI18n();
   const [dataOpen, setDataOpen] = useState(false);
+  const [lastAuto, setLastAuto] = useState<{ uri: string; date: string } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (dataOpen) latestAutoBackup().then(setLastAuto);
+  }, [dataOpen]);
 
   const stamp = () => new Date().toISOString().slice(0, 10).replace(/-/g, '');
 
@@ -165,6 +173,28 @@ export default function Settings() {
               <Button title={t('exportJson')} onPress={() => exportFile('json')} />
               <Button title={t('exportCsv')} onPress={() => exportFile('csv')} />
               <Button title={t('importJson')} variant="ghost" onPress={importJson} />
+              {lastAuto ? (
+                <>
+                  <Text
+                    style={{
+                      color: palette.textMuted,
+                      textAlign: 'center',
+                      marginTop: 4,
+                    }}
+                  >
+                    {t('lastAutoBackup')}: {lastAuto.date}
+                  </Text>
+                  <Button
+                    title={t('shareAutoBackup')}
+                    variant="ghost"
+                    onPress={() =>
+                      Sharing.shareAsync(lastAuto.uri, {
+                        mimeType: 'application/json',
+                      })
+                    }
+                  />
+                </>
+              ) : null}
             </View>
           </Pressable>
         </Pressable>

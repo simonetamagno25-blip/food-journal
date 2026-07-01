@@ -6,6 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initDatabase } from '../src/db/database';
+import { runAutoBackup } from '../src/repositories/autoBackup';
 import { I18nProvider } from '../src/i18n/I18nContext';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeContext';
 
@@ -38,6 +39,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     initDatabase()
+      .then(() => runAutoBackup())
       .catch((e) => console.error('DB init failed', e))
       .finally(() => setReady(true));
   }, []);
