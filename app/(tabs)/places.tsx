@@ -89,6 +89,7 @@ function PlaceCard({
   onPress: () => void;
 }) {
   const { palette } = useTheme();
+  const { t } = useI18n();
   return (
     <Pressable onPress={onPress} style={styles.cardWrap}>
       <ImageBackground
@@ -98,6 +99,20 @@ function PlaceCard({
       >
         <View style={styles.overlay} />
         <View style={styles.badgeTop}>
+          {place.toTry ? (
+            <View style={styles.toTryPill}>
+              <Text style={styles.toTryText}>{t('toTry')}</Text>
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }} />
+          {place.favorite ? (
+            <Ionicons
+              name="star"
+              size={20}
+              color="#F5C518"
+              style={{ marginRight: 8 }}
+            />
+          ) : null}
           <RatingBadge value={place.avgRating} size="lg" />
         </View>
         <View style={styles.cardFooter}>
@@ -129,7 +144,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: 'rgba(0,0,0,0.28)',
   },
-  badgeTop: { padding: 12, alignItems: 'flex-end' },
+  badgeTop: { padding: 12, flexDirection: 'row', alignItems: 'center' },
+  toTryPill: {
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  toTryText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   cardFooter: { padding: 14 },
   cardTitle: { color: '#fff', fontSize: 22, fontWeight: '800' },
   cardSub: { color: '#e6e6e6', fontSize: 14, marginTop: 2, fontWeight: '600' },

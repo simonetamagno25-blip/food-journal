@@ -20,7 +20,7 @@ import { Dish, Media, Place, Visit } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { listDishes } from '../../src/repositories/dishes';
 import { listMedia } from '../../src/repositories/media';
-import { deletePlace, getPlace } from '../../src/repositories/places';
+import { deletePlace, getPlace, updatePlace } from '../../src/repositories/places';
 import {
   avgRating,
   deleteVisit,
@@ -101,6 +101,19 @@ export default function PlaceDetail() {
           title: place.name,
           headerRight: () => (
             <View style={{ flexDirection: 'row', gap: 16 }}>
+              <Pressable
+                onPress={async () => {
+                  if (!place) return;
+                  await updatePlace(id, { favorite: !place.favorite });
+                  load();
+                }}
+              >
+                <Ionicons
+                  name={place?.favorite ? 'star' : 'star-outline'}
+                  size={22}
+                  color={place?.favorite ? '#F5C518' : palette.text}
+                />
+              </Pressable>
               <Pressable onPress={() => router.push(`/place/edit?id=${id}`)}>
                 <Ionicons name="create-outline" size={22} color={palette.text} />
               </Pressable>
@@ -122,6 +135,11 @@ export default function PlaceDetail() {
           {place.address ? (
             <Text style={{ color: palette.textMuted, marginTop: 2 }}>
               {place.address}
+            </Text>
+          ) : null}
+          {place.toTry ? (
+            <Text style={{ color: palette.primary, marginTop: 4, fontWeight: '700' }}>
+              {t('toTry')}
             </Text>
           ) : null}
         </View>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getCategories } from '../domain/categories';
 import { PlaceFilter } from '../domain/types';
 import { useI18n } from '../i18n/I18nContext';
@@ -52,6 +52,23 @@ export function FilterBar({
           },
         ]}
       />
+
+      <View style={styles.flagRow}>
+        <FlagChip
+          label={`⭐ ${t('favorites')}`}
+          active={!!filter.favorite}
+          onPress={() =>
+            onChange({ ...filter, favorite: filter.favorite ? undefined : true })
+          }
+        />
+        <FlagChip
+          label={t('toTry')}
+          active={!!filter.toTry}
+          onPress={() =>
+            onChange({ ...filter, toTry: filter.toTry ? undefined : true })
+          }
+        />
+      </View>
 
       <Text style={[styles.label, { color: palette.textMuted }]}>
         {t('category')}
@@ -116,6 +133,39 @@ export function FilterBar({
   );
 }
 
+function FlagChip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const { palette } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[
+        styles.flagChip,
+        {
+          backgroundColor: active ? palette.primary : palette.surfaceAlt,
+          borderColor: active ? palette.primary : palette.border,
+        },
+      ]}
+    >
+      <Text
+        style={{
+          color: active ? palette.primaryText : palette.text,
+          fontWeight: '600',
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { gap: 6, paddingBottom: 8 },
   search: {
@@ -126,4 +176,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   label: { fontSize: 12, fontWeight: '700', marginTop: 8 },
+  flagRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  flagChip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
 });
