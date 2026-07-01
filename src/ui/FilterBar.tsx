@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { CATEGORIES, PlaceFilter } from '../domain/types';
+import { getCategories } from '../domain/categories';
+import { PlaceFilter } from '../domain/types';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Segmented } from './Controls';
@@ -24,6 +25,11 @@ export function FilterBar({
 }) {
   const { palette } = useTheme();
   const { t } = useI18n();
+  const [categories, setCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    getCategories().then(setCategories);
+  }, []);
 
   const priceLabel = (p: (typeof PRICES)[number]) => p.label;
   const activePrice = PRICES.find(
@@ -51,12 +57,12 @@ export function FilterBar({
         {t('category')}
       </Text>
       <Segmented
-        options={['__all__', ...CATEGORIES] as string[]}
+        options={['__all__', ...categories]}
         value={filter.category ?? '__all__'}
         onChange={(v) =>
           onChange({
             ...filter,
-            category: v === '__all__' ? undefined : (v as PlaceFilter['category']),
+            category: v === '__all__' ? undefined : v,
           })
         }
         labelOf={(v) => (v === '__all__' ? t('allCategories') : v)}

@@ -1,19 +1,6 @@
-export type Category =
-  | 'Ristorante'
-  | 'Pizzeria'
-  | 'Pub'
-  | 'Bar'
-  | 'Fast Food'
-  | 'Altro';
-
-export const CATEGORIES: Category[] = [
-  'Ristorante',
-  'Pizzeria',
-  'Pub',
-  'Bar',
-  'Fast Food',
-  'Altro',
-];
+// Categories are free-form strings so the user can add custom ones.
+// Default categories live in src/domain/categories.ts.
+export type Category = string;
 
 export interface Place {
   id: number;
@@ -21,7 +8,6 @@ export interface Place {
   category: Category;
   address: string | null;
   city: string | null;
-  avgPrice: number | null;
   notes: string | null;
   createdAt: string;
 }
@@ -58,6 +44,8 @@ export interface Media {
 export type PlaceWithRating = Place & {
   avgRating: number | null;
   visitCount: number;
+  avgSpend: number | null;
+  totalSpend: number;
 };
 
 export interface PlaceFilter {

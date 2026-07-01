@@ -15,7 +15,6 @@ export async function loadBackup(): Promise<Backup> {
     category: r.category,
     address: r.address,
     city: r.city,
-    avgPrice: r.avg_price,
     notes: r.notes,
     createdAt: r.created_at,
   }));
@@ -55,9 +54,9 @@ export async function restoreBackup(b: Backup): Promise<void> {
   );
   for (const p of b.places) {
     await db.runAsync(
-      `INSERT INTO places (id, name, category, address, city, avg_price, notes, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [p.id, p.name, p.category, p.address, p.city, p.avgPrice, p.notes, p.createdAt]
+      `INSERT INTO places (id, name, category, address, city, notes, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [p.id, p.name, p.category, p.address, p.city, p.notes, p.createdAt]
     );
   }
   for (const v of b.visits) {

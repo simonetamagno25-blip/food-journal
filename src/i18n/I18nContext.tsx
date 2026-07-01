@@ -19,10 +19,12 @@ interface I18nContextValue {
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
+const SUPPORTED: Lang[] = ['it', 'en', 'es', 'fr', 'de', 'pt'];
+
 function systemLang(): Lang {
   try {
-    const code = getLocales()[0]?.languageCode;
-    return code === 'en' ? 'en' : 'it';
+    const code = getLocales()[0]?.languageCode as Lang | undefined;
+    return code && SUPPORTED.includes(code) ? code : 'it';
   } catch {
     return 'it';
   }

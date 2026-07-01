@@ -6,36 +6,54 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { Palette, ThemeMode, palettes } from './themes';
+import { DEFAULT_ACCENT, Palette, ThemeMode, palettes } from './themes';
 
-const STORAGE_KEY = 'fj.theme';
+const MODE_KEY = 'fj.theme';
+const ACCENT_KEY = 'fj.accent';
 
 interface ThemeContextValue {
   palette: Palette;
   mode: ThemeMode;
   setMode: (m: ThemeMode) => void;
+  accent: string;
+  setAccent: (c: string) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>('dark');
+  const [accent, setAccentState] = useState<string>(DEFAULT_ACCENT);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((v) => {
+    AsyncStorage.getItem(MODE_KEY).then((v) => {
       if (v === 'dark' || v === 'light') setModeState(v);
+    });
+    AsyncStorage.getItem(ACCENT_KEY).then((v) => {
+      if (v) setAccentState(v);
     });
   }, []);
 
   const setMode = (m: ThemeMode) => {
     setModeState(m);
-    AsyncStorage.setItem(STORAGE_KEY, m);
+    AsyncStorage.setItem(MODE_KEY, m);
   };
 
-  const value = useMemo(
-    () => ({ palette: palettes[mode], mode, setMode }),
-    [mode]
-  );
+  const setAccent = (c: string) => {
+    setAccentState(c);
+    AsyncStorage.setItem(ACCENT_KEY, c);
+  };
+
+  const value = useMemo<ThemeContextValue>(() => {
+    const base = palettes[mode];
+    return {
+      palette: { ...base, primary: accent },
+      mode,
+      setMode,
+      accent,
+      setAccent,
+    };
+  }, [mode, accent]);
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

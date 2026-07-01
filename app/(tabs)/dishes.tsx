@@ -53,9 +53,14 @@ export default function DishesScreen() {
         keyExtractor={(d) => String(d.id)}
         contentContainerStyle={styles.list}
         ListEmptyComponent={
-          <Text style={[styles.empty, { color: palette.textMuted }]}>
-            {t('noDishes')}
-          </Text>
+          <View style={{ marginTop: 40 }}>
+            <Text style={[styles.empty, { color: palette.textMuted }]}>
+              {t('noDishes')}
+            </Text>
+            <Text style={[styles.emptyHint, { color: palette.textMuted }]}>
+              {t('noDishesHint')}
+            </Text>
+          </View>
         }
         renderItem={({ item }) => (
           <Pressable onPress={() => router.push(`/place/${item.placeId}`)}>
@@ -85,7 +90,8 @@ export default function DishesScreen() {
 
 const styles = StyleSheet.create({
   list: { padding: 16, gap: 12 },
-  empty: { textAlign: 'center', marginTop: 40, fontSize: 15 },
+  empty: { textAlign: 'center', fontSize: 15, fontWeight: '600' },
+  emptyHint: { textAlign: 'center', fontSize: 13, marginTop: 8, paddingHorizontal: 30 },
   row: { flexDirection: 'row', alignItems: 'center' },
   thumb: { width: 60, height: 60, borderRadius: 10 },
 });

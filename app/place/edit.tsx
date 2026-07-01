@@ -9,24 +9,19 @@ import {
   Text,
   View,
 } from 'react-native';
-import { CATEGORIES, Category, Media, MediaKind } from '../../src/domain/types';
+import { addCategory, getCategories } from '../../src/domain/categories';
+import { Category, Media, MediaKind } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { deleteMediaFile } from '../../src/media/files';
 import { pickImage, pickPdf } from '../../src/media/pickers';
-import {
-  addMedia,
-  deleteMedia,
-  listMedia,
-} from '../../src/repositories/media';
-import {
-  createPlace,
-  getPlace,
-  updatePlace,
-} from '../../src/repositories/places';
+import { addMedia, deleteMedia, listMedia } from '../../src/repositories/media';
+import { createPlace, getPlace, updatePlace } from '../../src/repositories/places';
+import { addVisit } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Button, Field, Segmented } from '../../src/ui/Controls';
 
 type PendingMedia = { kind: MediaKind; path: string; existingId?: number };
+const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export default function PlaceEdit() {
   const { palette } = useTheme();
@@ -34,16 +29,27 @@ export default function PlaceEdit() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = params.id ? Number(params.id) : undefined;
+  const isNew = id == null;
 
   const [name, setName] = useState('');
+  const [categories, setCategories] = useState<string[]>([]);
   const [category, setCategory] = useState<Category>('Ristorante');
+  const [addingCat, setAddingCat] = useState(false);
+  const [newCat, setNewCat] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
-  const [avgPrice, setAvgPrice] = useState('');
   const [notes, setNotes] = useState('');
+  // First-visit fields (create mode only)
+  const [rating, setRating] = useState<number>(8);
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [pricePaid, setPricePaid] = useState('');
   const [media, setMedia] = useState<PendingMedia[]>([]);
   const [removedIds, setRemovedIds] = useState<number[]>([]);
   const [error, setError] = useState<string | undefined>();
+
+  useEffect(() => {
+    getCategories().then(setCategories);
+  }, []);
 
   useEffect(() => {
     if (id == null) return;
@@ -54,7 +60,6 @@ export default function PlaceEdit() {
       setCategory(p.category);
       setAddress(p.address ?? '');
       setCity(p.city ?? '');
-      setAvgPrice(p.avgPrice != null ? String(p.avgPrice) : '');
       setNotes(p.notes ?? '');
       const existing = await listMedia({ placeId: id });
       setMedia(
@@ -65,6 +70,16 @@ export default function PlaceEdit() {
     })();
   }, [id]);
 
+  const confirmNewCategory = async () => {
+    const clean = newCat.trim();
+    if (!clean) return;
+    const list = await addCategory(clean);
+    setCategories(list);
+    setCategory(clean);
+    setNewCat('');
+    setAddingCat(false);
+  };
+
   const addPhoto = async (kind: MediaKind) => {
     const path = kind === 'menu_pdf' ? await pickPdf() : await pickImage();
     if (path) setMedia((m) => [...m, { kind, path }]);
@@ -73,7 +88,7 @@ export default function PlaceEdit() {
   const removeMedia = (idx: number) => {
     const item = media[idx];
     if (item.existingId != null) setRemovedIds((r) => [...r, item.existingId!]);
-    if (item.existingId == null) deleteMediaFile(item.path);
+    else deleteMediaFile(item.path);
     setMedia((m) => m.filter((_, i) => i !== idx));
   };
 
@@ -82,22 +97,30 @@ export default function PlaceEdit() {
       setError(t('required'));
       return;
     }
-    const priceNum = avgPrice.trim() ? Number(avgPrice.replace(',', '.')) : null;
     const input = {
       name: name.trim(),
       category,
       address: address.trim() || null,
       city: city.trim() || null,
-      avgPrice: priceNum != null && !isNaN(priceNum) ? priceNum : null,
       notes: notes.trim() || null,
     };
 
     let placeId: number;
-    if (id == null) {
+    if (isNew) {
       placeId = await createPlace(input);
+      const spendNum = pricePaid.trim()
+        ? Number(pricePaid.replace(',', '.'))
+        : null;
+      await addVisit({
+        placeId,
+        date: date.trim() || new Date().toISOString().slice(0, 10),
+        rating,
+        spend: spendNum != null && !isNaN(spendNum) ? spendNum : null,
+        notes: null,
+      });
     } else {
-      placeId = id;
-      await updatePlace(id, input);
+      placeId = id!;
+      await updatePlace(id!, input);
     }
 
     for (const rid of removedIds) await deleteMedia(rid);
@@ -114,9 +137,7 @@ export default function PlaceEdit() {
       style={{ backgroundColor: palette.bg }}
       contentContainerStyle={styles.content}
     >
-      <Stack.Screen
-        options={{ title: id == null ? t('addPlace') : t('editPlace') }}
-      />
+      <Stack.Screen options={{ title: isNew ? t('addPlace') : t('editPlace') }} />
 
       <Field
         label={t('name')}
@@ -128,31 +149,60 @@ export default function PlaceEdit() {
         error={error}
       />
 
-      <Text style={[styles.label, { color: palette.textMuted }]}>
-        {t('category')}
-      </Text>
-      <Segmented
-        options={CATEGORIES}
-        value={category}
-        onChange={setCategory}
-      />
+      <Text style={[styles.label, { color: palette.textMuted }]}>{t('category')}</Text>
+      <Segmented options={categories} value={category} onChange={setCategory} />
+      {addingCat ? (
+        <View style={styles.addCatRow}>
+          <View style={{ flex: 1 }}>
+            <Field
+              label=""
+              value={newCat}
+              onChangeText={setNewCat}
+              placeholder={t('newCategory')}
+            />
+          </View>
+          <Button title={t('add')} onPress={confirmNewCategory} />
+        </View>
+      ) : (
+        <Pressable onPress={() => setAddingCat(true)} style={styles.addCatBtn}>
+          <Ionicons name="add-circle-outline" size={18} color={palette.primary} />
+          <Text style={{ color: palette.primary, fontWeight: '600' }}>
+            {t('addCategory')}
+          </Text>
+        </Pressable>
+      )}
       <View style={{ height: 14 }} />
 
       <Field label={t('address')} value={address} onChangeText={setAddress} />
       <Field label={t('city')} value={city} onChangeText={setCity} />
-      <Field
-        label={t('avgPrice')}
-        value={avgPrice}
-        onChangeText={setAvgPrice}
-        keyboardType="numeric"
-        placeholder="€"
-      />
-      <Field
-        label={t('notes')}
-        value={notes}
-        onChangeText={setNotes}
-        multiline
-      />
+
+      {isNew && (
+        <>
+          <Text style={[styles.label, { color: palette.textMuted }]}>
+            {t('firstVisit')}
+          </Text>
+          <Text style={[styles.subLabel, { color: palette.textMuted }]}>
+            {t('rating')}
+          </Text>
+          <Segmented options={RATINGS} value={rating} onChange={setRating} />
+          <View style={{ height: 12 }} />
+          <Field
+            label={t('date')}
+            value={date}
+            onChangeText={setDate}
+            placeholder="YYYY-MM-DD"
+          />
+          <Field
+            label={t('pricePaid')}
+            value={pricePaid}
+            onChangeText={setPricePaid}
+            keyboardType="numeric"
+            placeholder="€"
+          />
+        </>
+      )}
+
+      <Field label={t('notes')} value={notes} onChangeText={setNotes} multiline />
 
       <Text style={[styles.label, { color: palette.textMuted }]}>
         {t('photo')} / {t('menu')}
@@ -161,9 +211,7 @@ export default function PlaceEdit() {
         {media.map((m, i) => (
           <View key={i} style={styles.thumbWrap}>
             {m.kind === 'menu_pdf' ? (
-              <View
-                style={[styles.thumb, { backgroundColor: palette.surfaceAlt }]}
-              >
+              <View style={[styles.thumb, { backgroundColor: palette.surfaceAlt }]}>
                 <Ionicons name="document-text" size={26} color={palette.text} />
                 <Text style={{ color: palette.textMuted, fontSize: 10 }}>PDF</Text>
               </View>
@@ -180,21 +228,9 @@ export default function PlaceEdit() {
         ))}
       </View>
       <View style={styles.addRow}>
-        <Button
-          title={t('addPhoto')}
-          variant="ghost"
-          onPress={() => addPhoto('place_photo')}
-        />
-        <Button
-          title={t('addMenuPhoto')}
-          variant="ghost"
-          onPress={() => addPhoto('menu_photo')}
-        />
-        <Button
-          title={t('addMenuPdf')}
-          variant="ghost"
-          onPress={() => addPhoto('menu_pdf')}
-        />
+        <Button title={t('addPhoto')} variant="ghost" onPress={() => addPhoto('place_photo')} />
+        <Button title={t('addMenuPhoto')} variant="ghost" onPress={() => addPhoto('menu_photo')} />
+        <Button title={t('addMenuPdf')} variant="ghost" onPress={() => addPhoto('menu_pdf')} />
       </View>
 
       <View style={{ height: 16 }} />
@@ -207,7 +243,10 @@ export default function PlaceEdit() {
 
 const styles = StyleSheet.create({
   content: { padding: 16 },
-  label: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
+  label: { fontSize: 13, fontWeight: '700', marginBottom: 6, marginTop: 4 },
+  subLabel: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
+  addCatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8 },
+  addCatBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   mediaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10 },
   thumbWrap: { position: 'relative' },
   thumb: {

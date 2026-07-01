@@ -1,20 +1,30 @@
+import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import React from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { toCsv, toJson } from '../../src/domain/export';
 import { parseBackup } from '../../src/domain/import';
-import { Lang } from '../../src/i18n/strings';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { Lang, LANGUAGES } from '../../src/i18n/strings';
 import { loadBackup, restoreBackup } from '../../src/repositories/backup';
-import { ThemeMode } from '../../src/theme/themes';
 import { useTheme } from '../../src/theme/ThemeContext';
-import { Button, Segmented } from '../../src/ui/Controls';
+import { ACCENT_PRESETS, ThemeMode } from '../../src/theme/themes';
+import { Button, Dropdown, Segmented } from '../../src/ui/Controls';
 
 export default function Settings() {
-  const { palette, mode, setMode } = useTheme();
+  const { palette, mode, setMode, accent, setAccent } = useTheme();
   const { t, lang, setLang } = useI18n();
+  const [dataOpen, setDataOpen] = useState(false);
 
   const stamp = () => new Date().toISOString().slice(0, 10).replace(/-/g, '');
 
@@ -69,29 +79,114 @@ export default function Settings() {
         labelOf={(m) => (m === 'dark' ? t('dark') : t('light'))}
       />
 
-      <Text style={[styles.section, { color: palette.textMuted }]}>
-        {t('language')}
-      </Text>
-      <Segmented<Lang>
-        options={['it', 'en']}
+      <Text style={[styles.section, { color: palette.textMuted }]}>{t('appColor')}</Text>
+      <View style={styles.swatchRow}>
+        {ACCENT_PRESETS.map((c) => (
+          <Pressable
+            key={c}
+            onPress={() => setAccent(c)}
+            style={[
+              styles.swatch,
+              {
+                backgroundColor: c,
+                borderColor: accent === c ? palette.text : 'transparent',
+              },
+            ]}
+          >
+            {accent === c ? (
+              <Ionicons name="checkmark" size={20} color="#fff" />
+            ) : null}
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={[styles.section, { color: palette.textMuted }]}>{t('language')}</Text>
+      <Dropdown<Lang>
         value={lang}
+        options={LANGUAGES.map((l) => l.code)}
+        labelOf={(code) => LANGUAGES.find((l) => l.code === code)?.name ?? code}
         onChange={setLang}
-        labelOf={(l) => (l === 'it' ? 'Italiano' : 'English')}
       />
 
       <Text style={[styles.section, { color: palette.textMuted }]}>
         {t('dataManagement')}
       </Text>
-      <View style={{ gap: 10 }}>
-        <Button title={t('exportJson')} onPress={() => exportFile('json')} />
-        <Button title={t('exportCsv')} onPress={() => exportFile('csv')} />
-        <Button title={t('importJson')} variant="ghost" onPress={importJson} />
-      </View>
+      <Pressable
+        onPress={() => setDataOpen(true)}
+        style={[
+          styles.dataBtn,
+          { backgroundColor: palette.surface, borderColor: palette.border },
+        ]}
+      >
+        <Ionicons name="folder-outline" size={20} color={palette.text} />
+        <Text style={{ color: palette.text, fontSize: 15, fontWeight: '600', flex: 1 }}>
+          {t('dataManagement')}
+        </Text>
+        <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
+      </Pressable>
+
+      <Modal
+        visible={dataOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setDataOpen(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setDataOpen(false)}>
+          <Pressable
+            style={[styles.sheet, { backgroundColor: palette.surface }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.sheetHeader}>
+              <Text style={{ color: palette.text, fontSize: 18, fontWeight: '800' }}>
+                {t('dataManagement')}
+              </Text>
+              <Pressable onPress={() => setDataOpen(false)}>
+                <Ionicons name="close" size={24} color={palette.textMuted} />
+              </Pressable>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Button title={t('exportJson')} onPress={() => exportFile('json')} />
+              <Button title={t('exportCsv')} onPress={() => exportFile('csv')} />
+              <Button title={t('importJson')} variant="ghost" onPress={importJson} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16 },
+  content: { padding: 16, paddingBottom: 40 },
   section: { fontSize: 14, fontWeight: '700', marginTop: 22, marginBottom: 10 },
+  swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  swatch: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dataBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  sheet: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 36,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
 });

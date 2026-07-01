@@ -3,33 +3,31 @@ import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { computeStats, DashboardStats } from '../../src/domain/stats';
 import { useI18n } from '../../src/i18n/I18nContext';
-import { listDishes } from '../../src/repositories/dishes';
-import { listPlaces } from '../../src/repositories/places';
-import { getTotalSpend } from '../../src/repositories/visits';
+import { getDashboardData, Period } from '../../src/repositories/dashboard';
 import { useTheme } from '../../src/theme/ThemeContext';
+import { Segmented } from '../../src/ui/Controls';
 import { StatCard } from '../../src/ui/StatCard';
+
+const PERIODS: Period[] = ['all', 'day', 'week', 'month', 'year'];
 
 export default function Dashboard() {
   const { palette } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
+  const [period, setPeriod] = useState<Period>('all');
   const [stats, setStats] = useState<DashboardStats | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
       (async () => {
-        const [places, dishes, spend] = await Promise.all([
-          listPlaces(),
-          listDishes(),
-          getTotalSpend(),
-        ]);
-        if (active) setStats(computeStats(places, dishes, spend));
+        const { places, dishes, totalSpend } = await getDashboardData(period);
+        if (active) setStats(computeStats(places, dishes, totalSpend));
       })();
       return () => {
         active = false;
       };
-    }, [])
+    }, [period])
   );
 
   const s = stats;
@@ -39,6 +37,14 @@ export default function Dashboard() {
       style={{ backgroundColor: palette.bg }}
       contentContainerStyle={styles.content}
     >
+      <Segmented<Period>
+        options={PERIODS}
+        value={period}
+        onChange={setPeriod}
+        labelOf={(p) => t(`period_${p}`)}
+      />
+      <View style={{ height: 8 }} />
+
       <View style={styles.row}>
         <StatCard label={t('totalPlaces')} value={String(s?.totalPlaces ?? 0)} />
         <StatCard

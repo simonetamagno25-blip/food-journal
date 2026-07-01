@@ -9,7 +9,6 @@ const b: any = {
       category: 'Pizzeria',
       address: null,
       city: 'Roma',
-      avgPrice: 15,
       notes: null,
       createdAt: '2026-01-01',
     },

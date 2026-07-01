@@ -16,7 +16,6 @@ test('average rating across visits', async () => {
     category: 'Bar',
     address: null,
     city: null,
-    avgPrice: null,
     notes: null,
   });
   await addVisit({ placeId: p, date: '2026-01-01', rating: 8, spend: 20, notes: null });

@@ -1,5 +1,7 @@
-import React from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import React, { useState } from 'react';
 import {
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,6 +10,74 @@ import {
   View,
 } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
+
+export function Dropdown<T extends string>({
+  label,
+  value,
+  options,
+  labelOf,
+  onChange,
+}: {
+  label?: string;
+  value: T;
+  options: T[];
+  labelOf: (v: T) => string;
+  onChange: (v: T) => void;
+}) {
+  const { palette } = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      {label ? (
+        <Text style={[styles.fieldLabel, { color: palette.textMuted }]}>{label}</Text>
+      ) : null}
+      <Pressable
+        onPress={() => setOpen(true)}
+        style={[
+          styles.dropdown,
+          { backgroundColor: palette.surfaceAlt, borderColor: palette.border },
+        ]}
+      >
+        <Text style={{ color: palette.text, fontSize: 15, fontWeight: '600' }}>
+          {labelOf(value)}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={palette.textMuted} />
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
+          <View style={[styles.sheet, { backgroundColor: palette.surface }]}>
+            {options.map((opt) => {
+              const active = opt === value;
+              return (
+                <Pressable
+                  key={opt}
+                  onPress={() => {
+                    onChange(opt);
+                    setOpen(false);
+                  }}
+                  style={[styles.sheetRow, { borderBottomColor: palette.border }]}
+                >
+                  <Text
+                    style={{
+                      color: active ? palette.primary : palette.text,
+                      fontSize: 16,
+                      fontWeight: active ? '800' : '500',
+                    }}
+                  >
+                    {labelOf(opt)}
+                  </Text>
+                  {active ? (
+                    <Ionicons name="checkmark" size={18} color={palette.primary} />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
 
 export function Button({
   title,
@@ -164,5 +234,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 20,
     borderWidth: 1,
+  },
+  dropdown: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    height: 48,
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  sheet: { borderRadius: 16, overflow: 'hidden' },
+  sheetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
 });

@@ -38,6 +38,22 @@ export const light: Palette = {
 
 export const palettes: Record<ThemeMode, Palette> = { dark, light };
 
+/** Accent colors the user can pick to personalize buttons/highlights. */
+export const ACCENT_PRESETS: string[] = [
+  '#FF6B3D', // orange (default)
+  '#E5484D', // red
+  '#E93D82', // pink
+  '#8E4EC6', // purple
+  '#3E63DD', // blue
+  '#0091FF', // sky
+  '#12A594', // teal
+  '#30A46C', // green
+  '#F5A623', // amber
+  '#6B7280', // slate
+];
+
+export const DEFAULT_ACCENT = ACCENT_PRESETS[0];
+
 /** Rating badge color, red (1) → green (10). */
 export function ratingColor(value: number | null): string {
   if (value == null) return '#6B6B73';

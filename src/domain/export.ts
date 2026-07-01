@@ -28,7 +28,6 @@ const CSV_HEADER = [
   'date',
   'rating',
   'spend',
-  'avg_price',
   'notes',
 ];
 
@@ -47,7 +46,6 @@ export function toCsv(b: Backup): string {
         csvField(v.date),
         csvField(v.rating),
         csvField(v.spend),
-        csvField(p ? p.avgPrice : ''),
         csvField(v.notes),
       ].join(',')
     );

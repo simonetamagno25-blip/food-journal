@@ -5,7 +5,6 @@ CREATE TABLE IF NOT EXISTS places (
   category TEXT NOT NULL,
   address TEXT,
   city TEXT,
-  avg_price REAL,
   notes TEXT,
   created_at TEXT NOT NULL
 );

@@ -7,7 +7,6 @@ type PlaceRow = {
   category: string;
   address: string | null;
   city: string | null;
-  avg_price: number | null;
   notes: string | null;
   created_at: string;
 };
@@ -16,10 +15,9 @@ function mapPlace(r: PlaceRow): Place {
   return {
     id: r.id,
     name: r.name,
-    category: r.category as Place['category'],
+    category: r.category,
     address: r.address,
     city: r.city,
-    avgPrice: r.avg_price,
     notes: r.notes,
     createdAt: r.created_at,
   };
@@ -31,17 +29,9 @@ export async function createPlace(
   const db = getDb();
   const createdAt = new Date().toISOString();
   const res = await db.runAsync(
-    `INSERT INTO places (name, category, address, city, avg_price, notes, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [
-      input.name,
-      input.category,
-      input.address,
-      input.city,
-      input.avgPrice,
-      input.notes,
-      createdAt,
-    ]
+    `INSERT INTO places (name, category, address, city, notes, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [input.name, input.category, input.address, input.city, input.notes, createdAt]
   );
   return res.lastInsertRowId;
 }
@@ -49,7 +39,7 @@ export async function createPlace(
 export async function getPlace(id: number): Promise<Place | null> {
   const db = getDb();
   const row = await db.getFirstAsync<PlaceRow>(
-    `SELECT * FROM places WHERE id = ?`,
+    `SELECT id, name, category, address, city, notes, created_at FROM places WHERE id = ?`,
     [id]
   );
   return row ? mapPlace(row) : null;
@@ -67,7 +57,6 @@ export async function updatePlace(
     category: 'category',
     address: 'address',
     city: 'city',
-    avgPrice: 'avg_price',
     notes: 'notes',
   };
   for (const [key, col] of Object.entries(map)) {
@@ -92,6 +81,8 @@ export async function deletePlace(id: number): Promise<void> {
 type PlaceRatingRow = PlaceRow & {
   avgRating: number | null;
   visitCount: number;
+  avgSpend: number | null;
+  totalSpend: number | null;
 };
 
 export async function listPlaces(
@@ -113,23 +104,25 @@ export async function listPlaces(
     where.push(`p.city = ?`);
     params.push(f.city);
   }
-  if (f.minPrice != null) {
-    where.push(`p.avg_price >= ?`);
-    params.push(f.minPrice);
-  }
-  if (f.maxPrice != null) {
-    where.push(`p.avg_price <= ?`);
-    params.push(f.maxPrice);
-  }
 
   const having: string[] = [];
   if (f.minRating != null) {
     having.push(`avgRating >= ?`);
     params.push(f.minRating);
   }
+  if (f.minPrice != null) {
+    having.push(`avgSpend >= ?`);
+    params.push(f.minPrice);
+  }
+  if (f.maxPrice != null) {
+    having.push(`avgSpend <= ?`);
+    params.push(f.maxPrice);
+  }
 
   const sql = `
-    SELECT p.*, AVG(v.rating) AS avgRating, COUNT(v.id) AS visitCount
+    SELECT p.id, p.name, p.category, p.address, p.city, p.notes, p.created_at,
+           AVG(v.rating) AS avgRating, COUNT(v.id) AS visitCount,
+           AVG(v.spend) AS avgSpend, SUM(v.spend) AS totalSpend
     FROM places p
     LEFT JOIN visits v ON v.place_id = p.id
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
@@ -143,6 +136,8 @@ export async function listPlaces(
     ...mapPlace(r),
     avgRating: r.avgRating != null ? Math.round(r.avgRating * 10) / 10 : null,
     visitCount: r.visitCount,
+    avgSpend: r.avgSpend != null ? Math.round(r.avgSpend * 100) / 100 : null,
+    totalSpend: r.totalSpend ?? 0,
   }));
 }
 

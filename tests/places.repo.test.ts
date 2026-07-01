@@ -21,7 +21,6 @@ test('create then read a place', async () => {
     category: 'Pizzeria',
     address: null,
     city: 'Roma',
-    avgPrice: 15,
     notes: null,
   });
   const p = await getPlace(id);
@@ -35,7 +34,6 @@ test('filter by category', async () => {
     category: 'Bar',
     address: null,
     city: 'Roma',
-    avgPrice: 5,
     notes: null,
   });
   await createPlace({
@@ -43,7 +41,6 @@ test('filter by category', async () => {
     category: 'Pizzeria',
     address: null,
     city: 'Milano',
-    avgPrice: 20,
     notes: null,
   });
   const r = await listPlaces({ category: 'Bar' });
@@ -56,7 +53,6 @@ test('update and delete', async () => {
     category: 'Altro',
     address: null,
     city: null,
-    avgPrice: null,
     notes: null,
   });
   await updatePlace(id, { name: 'Y' });
