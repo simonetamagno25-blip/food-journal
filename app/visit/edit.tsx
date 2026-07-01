@@ -1,0 +1,69 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useI18n } from '../../src/i18n/I18nContext';
+import { addVisit } from '../../src/repositories/visits';
+import { useTheme } from '../../src/theme/ThemeContext';
+import { Button, Field, Segmented } from '../../src/ui/Controls';
+
+const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+export default function VisitEdit() {
+  const { palette } = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ placeId: string }>();
+  const placeId = Number(params.placeId);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const [date, setDate] = useState(today);
+  const [rating, setRating] = useState<number>(8);
+  const [spend, setSpend] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const save = async () => {
+    const spendNum = spend.trim() ? Number(spend.replace(',', '.')) : null;
+    await addVisit({
+      placeId,
+      date: date.trim() || today,
+      rating,
+      spend: spendNum != null && !isNaN(spendNum) ? spendNum : null,
+      notes: notes.trim() || null,
+    });
+    router.back();
+  };
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: palette.bg }}
+      contentContainerStyle={styles.content}
+    >
+      <Stack.Screen options={{ title: t('addVisit') }} />
+
+      <Field label={t('date')} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
+
+      <Text style={[styles.label, { color: palette.textMuted }]}>{t('rating')}</Text>
+      <Segmented options={RATINGS} value={rating} onChange={setRating} />
+      <View style={{ height: 14 }} />
+
+      <Field
+        label={t('spend')}
+        value={spend}
+        onChangeText={setSpend}
+        keyboardType="numeric"
+        placeholder="€"
+      />
+      <Field label={t('notes')} value={notes} onChangeText={setNotes} multiline />
+
+      <View style={{ height: 10 }} />
+      <Button title={t('save')} onPress={save} />
+      <View style={{ height: 8 }} />
+      <Button title={t('cancel')} variant="ghost" onPress={() => router.back()} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 16 },
+  label: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
+});

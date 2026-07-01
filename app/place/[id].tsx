@@ -1,0 +1,288 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Sharing from 'expo-sharing';
+import {
+  Stack,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+} from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import {
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Dish, Media, Place, Visit } from '../../src/domain/types';
+import { useI18n } from '../../src/i18n/I18nContext';
+import { listDishes } from '../../src/repositories/dishes';
+import { listMedia } from '../../src/repositories/media';
+import { deletePlace, getPlace } from '../../src/repositories/places';
+import {
+  avgRating,
+  deleteVisit,
+  listVisits,
+} from '../../src/repositories/visits';
+import { useTheme } from '../../src/theme/ThemeContext';
+import { Card } from '../../src/ui/Card';
+import { RatingBadge } from '../../src/ui/RatingBadge';
+
+export default function PlaceDetail() {
+  const { palette } = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = Number(params.id);
+
+  const [place, setPlace] = useState<Place | null>(null);
+  const [avg, setAvg] = useState<number | null>(null);
+  const [visits, setVisits] = useState<Visit[]>([]);
+  const [dishes, setDishes] = useState<Dish[]>([]);
+  const [photos, setPhotos] = useState<Media[]>([]);
+  const [menu, setMenu] = useState<Media[]>([]);
+
+  const load = useCallback(async () => {
+    const [p, a, v, d, allMedia] = await Promise.all([
+      getPlace(id),
+      avgRating(id),
+      listVisits(id),
+      listDishes(id),
+      listMedia({ placeId: id }),
+    ]);
+    setPlace(p);
+    setAvg(a);
+    setVisits(v);
+    setDishes(d);
+    setPhotos(allMedia.filter((m) => m.kind === 'place_photo' || m.kind === 'dish_photo'));
+    setMenu(allMedia.filter((m) => m.kind === 'menu_photo' || m.kind === 'menu_pdf'));
+  }, [id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  const openMenu = async (m: Media) => {
+    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(m.path);
+  };
+
+  const confirmDelete = () => {
+    Alert.alert(t('deletePlace'), place?.name ?? '', [
+      { text: t('cancel'), style: 'cancel' },
+      {
+        text: t('delete'),
+        style: 'destructive',
+        onPress: async () => {
+          await deletePlace(id);
+          router.back();
+        },
+      },
+    ]);
+  };
+
+  const removeVisit = async (visitId: number) => {
+    await deleteVisit(visitId);
+    load();
+  };
+
+  if (!place) return <View style={{ flex: 1, backgroundColor: palette.bg }} />;
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: palette.bg }}
+      contentContainerStyle={styles.content}
+    >
+      <Stack.Screen
+        options={{
+          title: place.name,
+          headerRight: () => (
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <Pressable onPress={() => router.push(`/place/edit?id=${id}`)}>
+                <Ionicons name="create-outline" size={22} color={palette.text} />
+              </Pressable>
+              <Pressable onPress={confirmDelete}>
+                <Ionicons name="trash-outline" size={22} color={palette.danger} />
+              </Pressable>
+            </View>
+          ),
+        }}
+      />
+
+      <View style={styles.headerRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.title, { color: palette.text }]}>{place.name}</Text>
+          <Text style={{ color: palette.textMuted, marginTop: 2 }}>
+            {place.category}
+            {place.city ? ` · ${place.city}` : ''}
+          </Text>
+          {place.address ? (
+            <Text style={{ color: palette.textMuted, marginTop: 2 }}>
+              {place.address}
+            </Text>
+          ) : null}
+        </View>
+        <RatingBadge value={avg} size="lg" />
+      </View>
+
+      {photos.length > 0 && (
+        <>
+          <Text style={[styles.section, { color: palette.textMuted }]}>
+            {t('gallery')}
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {photos.map((m) => (
+                <Image key={m.id} source={{ uri: m.path }} style={styles.galleryImg} />
+              ))}
+            </View>
+          </ScrollView>
+        </>
+      )}
+
+      {place.notes ? (
+        <>
+          <Text style={[styles.section, { color: palette.textMuted }]}>
+            {t('notes')}
+          </Text>
+          <Card>
+            <Text style={{ color: palette.text }}>{place.notes}</Text>
+          </Card>
+        </>
+      ) : null}
+
+      {menu.length > 0 && (
+        <>
+          <Text style={[styles.section, { color: palette.textMuted }]}>
+            {t('menu')}
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {menu.map((m) => (
+                <Pressable key={m.id} onPress={() => openMenu(m)}>
+                  {m.kind === 'menu_pdf' ? (
+                    <View style={[styles.pdfBox, { backgroundColor: palette.surfaceAlt }]}>
+                      <Ionicons name="document-text" size={28} color={palette.text} />
+                      <Text style={{ color: palette.textMuted, fontSize: 11 }}>
+                        {t('viewPdf')}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Image source={{ uri: m.path }} style={styles.galleryImg} />
+                  )}
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+        </>
+      )}
+
+      <Text style={[styles.section, { color: palette.textMuted }]}>
+        {t('visitHistory')}
+      </Text>
+      {visits.length === 0 ? (
+        <Text style={{ color: palette.textMuted }}>{t('noVisits')}</Text>
+      ) : (
+        visits.map((v) => (
+          <Card key={v.id} style={styles.rowCard}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: palette.text, fontWeight: '700' }}>{v.date}</Text>
+              {v.notes ? (
+                <Text style={{ color: palette.textMuted, marginTop: 2 }}>{v.notes}</Text>
+              ) : null}
+              {v.spend != null ? (
+                <Text style={{ color: palette.textMuted, marginTop: 2 }}>
+                  € {v.spend.toFixed(2)}
+                </Text>
+              ) : null}
+            </View>
+            <RatingBadge value={v.rating} />
+            <Pressable onPress={() => removeVisit(v.id)} style={{ marginLeft: 12 }}>
+              <Ionicons name="trash-outline" size={18} color={palette.danger} />
+            </Pressable>
+          </Card>
+        ))
+      )}
+
+      <Text style={[styles.section, { color: palette.textMuted }]}>
+        {t('dishesTried')}
+      </Text>
+      {dishes.length === 0 ? (
+        <Text style={{ color: palette.textMuted }}>{t('noDishes')}</Text>
+      ) : (
+        dishes.map((d) => (
+          <Pressable key={d.id} onPress={() => router.push(`/dish/edit?placeId=${id}&id=${d.id}`)}>
+            <Card style={styles.rowCard}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: palette.text, fontWeight: '700' }}>{d.name}</Text>
+                {d.price != null ? (
+                  <Text style={{ color: palette.textMuted, marginTop: 2 }}>
+                    € {d.price.toFixed(2)}
+                  </Text>
+                ) : null}
+              </View>
+              <RatingBadge value={d.rating} />
+            </Card>
+          </Pressable>
+        ))
+      )}
+
+      <View style={{ height: 18 }} />
+      <View style={styles.actionRow}>
+        <Pressable
+          style={[styles.action, { backgroundColor: palette.primary }]}
+          onPress={() => router.push(`/visit/edit?placeId=${id}`)}
+        >
+          <Ionicons name="add" size={18} color={palette.primaryText} />
+          <Text style={[styles.actionText, { color: palette.primaryText }]}>
+            {t('addVisit')}
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[styles.action, { backgroundColor: palette.surfaceAlt, borderColor: palette.border, borderWidth: 1 }]}
+          onPress={() => router.push(`/dish/edit?placeId=${id}`)}
+        >
+          <Ionicons name="add" size={18} color={palette.text} />
+          <Text style={[styles.actionText, { color: palette.text }]}>
+            {t('addDish')}
+          </Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 16, paddingBottom: 40 },
+  headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  title: { fontSize: 24, fontWeight: '800' },
+  section: { fontSize: 14, fontWeight: '700', marginTop: 20, marginBottom: 8 },
+  galleryImg: { width: 130, height: 130, borderRadius: 12 },
+  pdfBox: {
+    width: 100,
+    height: 130,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  rowCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  actionRow: { flexDirection: 'row', gap: 12 },
+  action: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 6,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionText: { fontWeight: '700', fontSize: 15 },
+});
