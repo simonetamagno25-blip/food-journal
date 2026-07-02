@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { addCategory, getCategories } from '../../src/domain/categories';
+import { normalizeCity } from '../../src/domain/city';
 import { Category, Media, MediaKind } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { usePrefs } from '../../src/prefs/PrefsContext';
@@ -34,7 +35,7 @@ const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 export default function PlaceEdit() {
   const { palette } = useTheme();
   const { t } = useI18n();
-  const { currency } = usePrefs();
+  const { currency, defaultCategory } = usePrefs();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = params.id ? Number(params.id) : undefined;
@@ -42,7 +43,7 @@ export default function PlaceEdit() {
 
   const [name, setName] = useState('');
   const [categories, setCategories] = useState<string[]>([]);
-  const [category, setCategory] = useState<Category>('Ristorante');
+  const [category, setCategory] = useState<Category>(defaultCategory);
   const [addingCat, setAddingCat] = useState(false);
   const [newCat, setNewCat] = useState('');
   const [address, setAddress] = useState('');
@@ -114,7 +115,7 @@ export default function PlaceEdit() {
       name: name.trim(),
       category,
       address: address.trim() || null,
-      city: city.trim() || null,
+      city: normalizeCity(city),
       notes: notes.trim() || null,
     };
 

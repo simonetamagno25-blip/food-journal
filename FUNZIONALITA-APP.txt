@@ -22,14 +22,6 @@ tutti i dati restano sul telefono, in un database SQLite locale.
   spesso; i posti nuovi senza voto hanno comunque una chance).
   I locali in blacklist ("Mai piu'") non vengono MAI suggeriti.
   Dal risultato puoi aprire la scheda del locale o ripescare.
-- MEDAGLIE (gamification personale): 6 obiettivi calcolati sui tuoi
-  dati, con progresso visibile (es. 12/20):
-  * Esploratore: 10 posti nuovi in un mese
-  * Abitudinario: 5 visite nello stesso locale
-  * Pizza Lover: 20 pizzerie recensite
-  * Critico: 50 visite registrate
-  * Giramondo: 5 citta' diverse
-  * Buongustaio: 30 piatti valutati
 - ANDAMENTO PREZZI (inflazione): grafico a barre con la spesa media
   a visita per anno, filtrabile per categoria (es. quanto costava
   una pizzata nel 2024 vs oggi)
@@ -54,6 +46,9 @@ tutti i dati restano sul telefono, in un database SQLite locale.
   sempre dai suggerimenti di "Dove andiamo stasera?"
 - Aggiunta locale con: nome, categoria, indirizzo, citta', note
   personali, foto del locale, foto del menu, PDF del menu
+- CITTA' NORMALIZZATE: "pordenone", "PORDENONE" e "Pordenone" sono
+  la stessa citta' (salvata con la maiuscola giusta, una sola voce
+  nei filtri anche per i dati vecchi)
 - Categorie predefinite (Ristorante, Pizzeria, Pub, Bar...) +
   possibilita' di crearne di nuove
 - Prima visita registrabile direttamente alla creazione (voto 1-10,
@@ -118,9 +113,17 @@ tutti i dati restano sul telefono, in un database SQLite locale.
     alfabetico (si applica sempre, senza rimettere i filtri)
   * Valuta: simbolo (Euro, $, sterlina, yen, CHF) applicato a tutti i
     prezzi mostrati nell'app
+  * Categoria predefinita: se aggiungi quasi sempre "Ristorante" o
+    "Bar", impostala come default e risparmi un tocco a ogni nuovo
+    locale
   * Lista locali compatta: interruttore che trasforma le card grandi
     con foto in righe piccole (nome, categoria, tag e voto), comodo
     con centinaia di locali
+- PANNELLO DEBUG NASCOSTO (per chi sviluppa): tocca 7 volte la
+  scritta "Food Journal v1.0.0" in fondo alle Impostazioni; si apre
+  un sottomenu con "Inietta 50 locali fittizi" per i test, "Elimina
+  intero database" in un colpo e lo stato SQLite in diretta
+  (versione schema, righe per tabella, integrity check)
 - Gestione dati:
   * Esporta JSON (backup completo condivisibile)
   * Esporta CSV (visite in formato tabella, apribile in Excel)

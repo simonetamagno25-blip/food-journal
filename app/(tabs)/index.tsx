@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Badge, computeBadges } from '../../src/domain/badges';
 import { computeSpendTrend, SpendTrendPoint } from '../../src/domain/spendTrend';
 import { computeStats, DashboardStats } from '../../src/domain/stats';
 import { Place, Visit } from '../../src/domain/types';
@@ -11,7 +10,6 @@ import { usePrefs } from '../../src/prefs/PrefsContext';
 import { loadBackup } from '../../src/repositories/backup';
 import { getDashboardData, Period } from '../../src/repositories/dashboard';
 import { useTheme } from '../../src/theme/ThemeContext';
-import { BadgesRow } from '../../src/ui/BadgesRow';
 import { Segmented } from '../../src/ui/Controls';
 import { SpendTrendChart } from '../../src/ui/SpendTrendChart';
 import { StatCard } from '../../src/ui/StatCard';
@@ -26,7 +24,6 @@ export default function Dashboard() {
   const [period, setPeriod] = useState<Period>('all');
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [suggestOpen, setSuggestOpen] = useState(false);
-  const [badges, setBadges] = useState<Badge[]>([]);
   const [allVisits, setAllVisits] = useState<Visit[]>([]);
   const [allPlaces, setAllPlaces] = useState<Place[]>([]);
   const [trendCat, setTrendCat] = useState<string>('__all__');
@@ -37,10 +34,9 @@ export default function Dashboard() {
       (async () => {
         const { places, dishes, totalSpend } = await getDashboardData(period);
         if (active) setStats(computeStats(places, dishes, totalSpend));
-        // Badges and price trend are all-time: use the full dataset.
+        // The price trend is all-time: use the full dataset.
         const all = await loadBackup();
         if (active) {
-          setBadges(computeBadges(all.places, all.visits, all.dishes));
           setAllVisits(all.visits);
           setAllPlaces(all.places);
         }
@@ -112,11 +108,6 @@ export default function Dashboard() {
       ) : (
         <Text style={{ color: palette.textMuted }}>—</Text>
       )}
-
-      <Text style={[styles.section, { color: palette.textMuted }]}>
-        {t('badges')}
-      </Text>
-      <BadgesRow badges={badges} />
 
       <Text style={[styles.section, { color: palette.textMuted }]}>
         {t('spendTrend')}

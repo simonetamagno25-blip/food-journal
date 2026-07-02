@@ -4,6 +4,7 @@ import { SCHEMA_SQL } from '../src/db/schema';
 import {
   createPlace,
   getPlace,
+  listCities,
   listPlaces,
   updatePlace,
   deletePlace,
@@ -138,6 +139,20 @@ test('deletePlace removes its tags', async () => {
   await setPlaceTags(id, ['vegano']);
   await deletePlace(id);
   expect(await listAllTags()).toEqual([]);
+});
+
+test('listCities dedupes cities case-insensitively', async () => {
+  await createPlace({ ...base, name: 'A', city: 'Pordenone' });
+  await createPlace({ ...base, name: 'B', city: 'pordenone' });
+  await createPlace({ ...base, name: 'C', city: 'Udine' });
+  expect(await listCities()).toEqual(['Pordenone', 'Udine']);
+});
+
+test('city filter matches case-insensitively', async () => {
+  await createPlace({ ...base, name: 'A', city: 'Pordenone' });
+  await createPlace({ ...base, name: 'B', city: 'pordenone' });
+  const r = await listPlaces({ city: 'Pordenone' });
+  expect(r.map((p) => p.name).sort()).toEqual(['A', 'B']);
 });
 
 test('listPlaces sorts alphabetically and by rating', async () => {

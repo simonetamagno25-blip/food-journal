@@ -173,7 +173,7 @@ export async function listPlaces(
     params.push(f.category);
   }
   if (f.city) {
-    where.push(`p.city = ?`);
+    where.push(`p.city = ? COLLATE NOCASE`);
     params.push(f.city);
   }
   if (f.favorite) where.push(`p.favorite = 1`);
@@ -235,8 +235,11 @@ export async function listPlaces(
 
 export async function listCities(): Promise<string[]> {
   const db = getDb();
+  // One entry per city regardless of casing ("Pordenone" ≡ "pordenone").
   const rows = await db.getAllAsync<{ city: string }>(
-    `SELECT DISTINCT city FROM places WHERE city IS NOT NULL AND city <> '' ORDER BY city`
+    `SELECT MIN(city) AS city FROM places
+     WHERE city IS NOT NULL AND city <> ''
+     GROUP BY LOWER(city) ORDER BY city`
   );
   return rows.map((r) => r.city);
 }

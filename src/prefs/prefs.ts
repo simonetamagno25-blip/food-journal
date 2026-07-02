@@ -11,6 +11,7 @@ export interface Prefs {
   compactList: boolean;
   sortOrder: SortOrder;
   currency: Currency;
+  defaultCategory: string;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -18,6 +19,7 @@ export const DEFAULT_PREFS: Prefs = {
   compactList: false,
   sortOrder: 'recent',
   currency: '€',
+  defaultCategory: 'Ristorante',
 };
 
 export const PREF_KEYS = {
@@ -25,6 +27,7 @@ export const PREF_KEYS = {
   compactList: 'fj.compactList',
   sortOrder: 'fj.sortOrder',
   currency: 'fj.currency',
+  defaultCategory: 'fj.defaultCategory',
 } as const;
 
 /** Turn raw stored strings into validated prefs; anything odd → default. */
@@ -51,5 +54,6 @@ export function parsePrefs(
     compactList: raw.compactList === '1',
     sortOrder,
     currency,
+    defaultCategory: raw.defaultCategory || DEFAULT_PREFS.defaultCategory,
   };
 }

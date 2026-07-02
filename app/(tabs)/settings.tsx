@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { toCsv, toJson } from '../../src/domain/export';
 import { parseBackup } from '../../src/domain/import';
+import { getCategories } from '../../src/domain/categories';
 import { findOrphanFiles } from '../../src/domain/maintenance';
 import { parsePlacePackage } from '../../src/domain/placePackage';
 import {
@@ -28,6 +29,12 @@ import {
   resetAllData,
   vacuumDatabase,
 } from '../../src/repositories/maintenance';
+import {
+  DbDebugInfo,
+  getDbDebugInfo,
+  seedTestData,
+} from '../../src/repositories/debug';
+import { APP_VERSION } from '../../src/version';
 import { importPlacePackage } from '../../src/repositories/placePackage';
 import { usePrefs } from '../../src/prefs/PrefsContext';
 import {
@@ -51,6 +58,14 @@ export default function Settings() {
   const prefs = usePrefs();
   const [dataOpen, setDataOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [versionTaps, setVersionTaps] = useState(0);
+  const [debugOpen, setDebugOpen] = useState(false);
+  const [dbInfo, setDbInfo] = useState<DbDebugInfo | null>(null);
+
+  useEffect(() => {
+    getCategories().then(setCategories);
+  }, []);
   const [lastAuto, setLastAuto] = useState<{ uri: string; date: string } | null>(
     null
   );
@@ -137,6 +152,17 @@ export default function Settings() {
           ]),
       },
     ]);
+  };
+
+  const onVersionTap = () => {
+    const n = versionTaps + 1;
+    if (n >= 7) {
+      setVersionTaps(0);
+      setDebugOpen(true);
+      getDbDebugInfo().then(setDbInfo);
+    } else {
+      setVersionTaps(n);
+    }
   };
 
   const importSharedPlace = async () => {
@@ -250,6 +276,19 @@ export default function Settings() {
           labelOf={(v) => v}
           onChange={(v) => prefs.setPref('currency', v)}
         />
+        {categories.length > 0 && (
+          <Dropdown<string>
+            label={t('defaultCategory')}
+            value={
+              categories.includes(prefs.defaultCategory)
+                ? prefs.defaultCategory
+                : categories[0]
+            }
+            options={categories}
+            labelOf={(v) => v}
+            onChange={(v) => prefs.setPref('defaultCategory', v)}
+          />
+        )}
         <View style={styles.switchRow}>
           <Text style={{ color: palette.text, fontSize: 15, fontWeight: '600' }}>
             {t('compactList')}
@@ -278,6 +317,68 @@ export default function Settings() {
         </Text>
         <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
       </Pressable>
+
+      <Pressable onPress={onVersionTap} style={styles.versionRow}>
+        <Text style={{ color: palette.textMuted, fontSize: 12 }}>
+          Food Journal v{APP_VERSION}
+        </Text>
+      </Pressable>
+
+      <Modal
+        visible={debugOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setDebugOpen(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setDebugOpen(false)}>
+          <Pressable
+            style={[styles.sheet, { backgroundColor: palette.surface }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.sheetHeader}>
+              <Text style={{ color: palette.text, fontSize: 18, fontWeight: '800' }}>
+                🛠️ {t('debugPanel')}
+              </Text>
+              <Pressable onPress={() => setDebugOpen(false)}>
+                <Ionicons name="close" size={24} color={palette.textMuted} />
+              </Pressable>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Button
+                title={t('debugSeed')}
+                onPress={async () => {
+                  await seedTestData(50);
+                  setDbInfo(await getDbDebugInfo());
+                  Alert.alert(t('debugPanel'), t('debugSeedDone'));
+                }}
+              />
+              <Button
+                title={t('debugWipe')}
+                variant="danger"
+                onPress={async () => {
+                  await resetAllData();
+                  await deleteAllMediaFiles();
+                  setDbInfo(await getDbDebugInfo());
+                  Alert.alert(t('debugPanel'), t('debugWipeDone'));
+                }}
+              />
+              <Text style={{ color: palette.textMuted, fontWeight: '700', marginTop: 6 }}>
+                {t('debugInfo')}
+              </Text>
+              <Text style={{ color: palette.text, fontFamily: 'monospace', fontSize: 12 }}>
+                {dbInfo
+                  ? [
+                      `schema v${dbInfo.version} · integrity: ${dbInfo.integrity}`,
+                      ...Object.entries(dbInfo.counts).map(
+                        ([tbl, n]) => `${tbl}: ${n}`
+                      ),
+                    ].join('\n')
+                  : '…'}
+              </Text>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         visible={dataOpen}
@@ -358,6 +459,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 4,
   },
+  versionRow: { alignItems: 'center', marginTop: 28, paddingVertical: 8 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: {
     borderTopLeftRadius: 20,
