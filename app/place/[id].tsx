@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { Dish, Media, Place, Visit } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { usePrefs } from '../../src/prefs/PrefsContext';
 import { listDishes } from '../../src/repositories/dishes';
 import { listMedia } from '../../src/repositories/media';
 import {
@@ -39,6 +40,7 @@ import { RatingBadge } from '../../src/ui/RatingBadge';
 export default function PlaceDetail() {
   const { palette } = useTheme();
   const { t } = useI18n();
+  const { currency } = usePrefs();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Number(params.id);
@@ -262,7 +264,7 @@ export default function PlaceDetail() {
               ) : null}
               {v.spend != null ? (
                 <Text style={{ color: palette.textMuted, marginTop: 2 }}>
-                  € {v.spend.toFixed(2)}
+                  {currency} {v.spend.toFixed(2)}
                 </Text>
               ) : null}
             </View>
@@ -287,7 +289,7 @@ export default function PlaceDetail() {
                 <Text style={{ color: palette.text, fontWeight: '700' }}>{d.name}</Text>
                 {d.price != null ? (
                   <Text style={{ color: palette.textMuted, marginTop: 2 }}>
-                    € {d.price.toFixed(2)}
+                    {currency} {d.price.toFixed(2)}
                   </Text>
                 ) : null}
               </View>

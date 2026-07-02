@@ -11,6 +11,7 @@ import {
   getPlaceTags,
   listAllTags,
 } from '../src/repositories/places';
+import { addVisit } from '../src/repositories/visits';
 
 beforeEach(() => {
   const d = SQLite.openDatabaseSync(':memory:');
@@ -137,6 +138,21 @@ test('deletePlace removes its tags', async () => {
   await setPlaceTags(id, ['vegano']);
   await deletePlace(id);
   expect(await listAllTags()).toEqual([]);
+});
+
+test('listPlaces sorts alphabetically and by rating', async () => {
+  await createPlace({ ...base, name: 'Beta' });
+  const a = await createPlace({ ...base, name: 'alfa' });
+  const c = await createPlace({ ...base, name: 'Gamma' });
+  // ratings: Gamma 9, alfa 7, Beta none
+  await addVisit({ placeId: c, date: '2026-01-01', rating: 9, spend: null, notes: null });
+  await addVisit({ placeId: a, date: '2026-01-02', rating: 7, spend: null, notes: null });
+
+  const alpha = await listPlaces({}, 'alpha');
+  expect(alpha.map((p) => p.name)).toEqual(['alfa', 'Beta', 'Gamma']);
+
+  const byRating = await listPlaces({}, 'rating');
+  expect(byRating.map((p) => p.name)).toEqual(['Gamma', 'alfa', 'Beta']);
 });
 
 test('update and delete', async () => {

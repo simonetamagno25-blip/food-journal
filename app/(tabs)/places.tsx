@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { PlaceFilter, PlaceWithRating } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { usePrefs } from '../../src/prefs/PrefsContext';
 import { listAllTags, listCities, listPlaces } from '../../src/repositories/places';
 import { listMedia } from '../../src/repositories/media';
 import { useTheme } from '../../src/theme/ThemeContext';
@@ -20,6 +21,7 @@ import { RatingBadge } from '../../src/ui/RatingBadge';
 export default function PlacesScreen() {
   const { palette } = useTheme();
   const { t } = useI18n();
+  const { compactList, sortOrder } = usePrefs();
   const router = useRouter();
   const [places, setPlaces] = useState<PlaceWithRating[]>([]);
   const [covers, setCovers] = useState<Record<number, string>>({});
@@ -29,7 +31,7 @@ export default function PlacesScreen() {
 
   const load = useCallback(async (f: PlaceFilter) => {
     const [rows, cityList, tagList, media] = await Promise.all([
-      listPlaces(f),
+      listPlaces(f, sortOrder),
       listCities(),
       listAllTags(),
       listMedia({ kind: 'place_photo' }),
@@ -42,7 +44,7 @@ export default function PlacesScreen() {
     setCovers(map);
     setCities(cityList);
     setTags(tagList);
-  }, []);
+  }, [sortOrder]);
 
   useFocusEffect(
     useCallback(() => {
@@ -64,13 +66,20 @@ export default function PlacesScreen() {
             {t('noPlaces')}
           </Text>
         }
-        renderItem={({ item }) => (
-          <PlaceCard
-            place={item}
-            cover={covers[item.id]}
-            onPress={() => router.push(`/place/${item.id}`)}
-          />
-        )}
+        renderItem={({ item }) =>
+          compactList ? (
+            <CompactRow
+              place={item}
+              onPress={() => router.push(`/place/${item.id}`)}
+            />
+          ) : (
+            <PlaceCard
+              place={item}
+              cover={covers[item.id]}
+              onPress={() => router.push(`/place/${item.id}`)}
+            />
+          )
+        }
       />
       <Pressable
         style={[styles.fab, { backgroundColor: palette.primary }]}
@@ -79,6 +88,45 @@ export default function PlacesScreen() {
         <Ionicons name="add" size={30} color={palette.primaryText} />
       </Pressable>
     </View>
+  );
+}
+
+function CompactRow({
+  place,
+  onPress,
+}: {
+  place: PlaceWithRating;
+  onPress: () => void;
+}) {
+  const { palette } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[
+        styles.compactRow,
+        { backgroundColor: palette.surface, borderColor: palette.border },
+      ]}
+    >
+      <View style={{ flex: 1 }}>
+        <Text
+          style={{ color: palette.text, fontSize: 15, fontWeight: '700' }}
+          numberOfLines={1}
+        >
+          {place.blacklisted ? '☠️ ' : ''}
+          {place.favorite ? '⭐ ' : ''}
+          {place.name}
+        </Text>
+        <Text
+          style={{ color: palette.textMuted, fontSize: 12, marginTop: 1 }}
+          numberOfLines={1}
+        >
+          {place.category}
+          {place.city ? ` · ${place.city}` : ''}
+          {place.tags.length ? ` · ${place.tags.map((x) => `#${x}`).join(' ')}` : ''}
+        </Text>
+      </View>
+      <RatingBadge value={place.avgRating} />
+    </Pressable>
   );
 }
 
@@ -148,6 +196,15 @@ function PlaceCard({
 
 const styles = StyleSheet.create({
   list: { padding: 16, gap: 14, paddingBottom: 90 },
+  compactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
   empty: { textAlign: 'center', marginTop: 40, fontSize: 15 },
   cardWrap: { borderRadius: 18, overflow: 'hidden' },
   card: { height: 190, justifyContent: 'space-between' },

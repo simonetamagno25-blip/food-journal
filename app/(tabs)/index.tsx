@@ -7,6 +7,7 @@ import { computeSpendTrend, SpendTrendPoint } from '../../src/domain/spendTrend'
 import { computeStats, DashboardStats } from '../../src/domain/stats';
 import { Place, Visit } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { usePrefs } from '../../src/prefs/PrefsContext';
 import { loadBackup } from '../../src/repositories/backup';
 import { getDashboardData, Period } from '../../src/repositories/dashboard';
 import { useTheme } from '../../src/theme/ThemeContext';
@@ -21,6 +22,7 @@ const PERIODS: Period[] = ['all', 'day', 'week', 'month', 'year'];
 export default function Dashboard() {
   const { palette } = useTheme();
   const { t } = useI18n();
+  const { currency } = usePrefs();
   const [period, setPeriod] = useState<Period>('all');
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -81,7 +83,7 @@ export default function Dashboard() {
       <View style={styles.row}>
         <StatCard
           label={t('totalSpend')}
-          value={`€ ${(s?.totalSpend ?? 0).toFixed(2)}`}
+          value={`${currency} ${(s?.totalSpend ?? 0).toFixed(2)}`}
         />
       </View>
 

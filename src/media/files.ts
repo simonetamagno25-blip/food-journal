@@ -31,3 +31,20 @@ export async function deleteMediaFile(path: string): Promise<void> {
     // ignore missing files
   }
 }
+
+/** Full paths of every file currently in the media dir. */
+export async function listMediaFiles(): Promise<string[]> {
+  try {
+    const names = await FileSystem.readDirectoryAsync(MEDIA_DIR);
+    return names.map((n) => MEDIA_DIR + n);
+  } catch {
+    return []; // dir not created yet
+  }
+}
+
+/** Delete every file in the media dir (used by the factory reset). */
+export async function deleteAllMediaFiles(): Promise<void> {
+  for (const path of await listMediaFiles()) {
+    await deleteMediaFile(path);
+  }
+}

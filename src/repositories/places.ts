@@ -148,8 +148,17 @@ type PlaceRatingRow = PlaceRow & {
   totalSpend: number | null;
 };
 
+export type PlaceSort = 'recent' | 'rating' | 'alpha';
+
+const ORDER_BY: Record<PlaceSort, string> = {
+  recent: 'p.created_at DESC',
+  rating: 'avgRating IS NULL, avgRating DESC, p.name COLLATE NOCASE ASC',
+  alpha: 'p.name COLLATE NOCASE ASC',
+};
+
 export async function listPlaces(
-  f: PlaceFilter = {}
+  f: PlaceFilter = {},
+  sort: PlaceSort = 'recent'
 ): Promise<PlaceWithRating[]> {
   const db = getDb();
   const where: string[] = [];
@@ -201,7 +210,7 @@ export async function listPlaces(
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     GROUP BY p.id
     ${having.length ? 'HAVING ' + having.join(' AND ') : ''}
-    ORDER BY p.created_at DESC
+    ORDER BY ${ORDER_BY[sort]}
   `;
 
   const rows = await db.getAllAsync<PlaceRatingRow>(sql, params);

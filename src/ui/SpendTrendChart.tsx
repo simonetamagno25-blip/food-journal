@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SpendTrendPoint } from '../domain/spendTrend';
+import { usePrefs } from '../prefs/PrefsContext';
 import { useTheme } from '../theme/ThemeContext';
 
 const MAX_BAR_HEIGHT = 110;
@@ -8,6 +9,7 @@ const MAX_BAR_HEIGHT = 110;
 /** Simple bar chart: average spend per visit, one bar per year. */
 export function SpendTrendChart({ trend }: { trend: SpendTrendPoint[] }) {
   const { palette } = useTheme();
+  const { currency } = usePrefs();
   if (trend.length === 0) {
     return <Text style={{ color: palette.textMuted }}>—</Text>;
   }
@@ -17,7 +19,8 @@ export function SpendTrendChart({ trend }: { trend: SpendTrendPoint[] }) {
       {trend.map((p) => (
         <View key={p.year} style={styles.col}>
           <Text style={[styles.value, { color: palette.text }]}>
-            €{p.avgSpend >= 100 ? Math.round(p.avgSpend) : p.avgSpend.toFixed(2)}
+            {currency}
+            {p.avgSpend >= 100 ? Math.round(p.avgSpend) : p.avgSpend.toFixed(2)}
           </Text>
           <View
             style={[

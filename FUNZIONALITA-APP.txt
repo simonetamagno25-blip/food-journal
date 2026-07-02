@@ -111,6 +111,16 @@ tutti i dati restano sul telefono, in un database SQLite locale.
   Leggibilita' sempre garantita (saturazione e luminosita' le
   gestisce l'app).
 - Lingua: Italiano, English, Espanol, Francais, Deutsch, Portugues
+- PREFERENZE:
+  * Schermata iniziale: scegli se l'app si apre sulla Bacheca o
+    direttamente sull'elenco Locali
+  * Ordinamento locali predefinito: piu' recenti / voto piu' alto /
+    alfabetico (si applica sempre, senza rimettere i filtri)
+  * Valuta: simbolo (Euro, $, sterlina, yen, CHF) applicato a tutti i
+    prezzi mostrati nell'app
+  * Lista locali compatta: interruttore che trasforma le card grandi
+    con foto in righe piccole (nome, categoria, tag e voto), comodo
+    con centinaia di locali
 - Gestione dati:
   * Esporta JSON (backup completo condivisibile)
   * Esporta CSV (visite in formato tabella, apribile in Excel)
@@ -118,6 +128,12 @@ tutti i dati restano sul telefono, in un database SQLite locale.
   * Importa locale condiviso (il "pacchetto locale" ricevuto da un
     amico si aggiunge ai tuoi senza toccare il resto)
   * Data dell'ultimo backup automatico + condivisione dello stesso
+  * PULIZIA CACHE / FOTO ORFANE: rimuove i riferimenti a foto di
+    locali/piatti eliminati, cancella i file immagine rimasti
+    orfani nella memoria dell'app e ottimizza il database (VACUUM)
+  * CANCELLA TUTTO (RESET): il "bottone rosso" che svuota database
+    e foto riportando l'app allo stato di fabbrica, protetto da
+    DOPPIA conferma (i backup automatici non vengono toccati)
 - I backup includono anche tag e blacklist (i vecchi backup si
   importano comunque senza problemi)
 

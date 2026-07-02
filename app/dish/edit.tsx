@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { usePrefs } from '../../src/prefs/PrefsContext';
 import { pickImage } from '../../src/media/pickers';
 import {
   addDish,
@@ -27,6 +28,7 @@ import { Button, Field, Segmented } from '../../src/ui/Controls';
 const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export default function DishEdit() {
+  const { currency } = usePrefs();
   const { palette } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
@@ -111,7 +113,7 @@ export default function DishEdit() {
         value={price}
         onChangeText={setPrice}
         keyboardType="numeric"
-        placeholder="€"
+        placeholder={currency}
       />
 
       <Text style={[styles.label, { color: palette.textMuted }]}>{t('rating')}</Text>

@@ -1,12 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
-import React from 'react';
+import { Tabs, useRouter } from 'expo-router';
+import React, { useEffect, useRef } from 'react';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { usePrefs } from '../../src/prefs/PrefsContext';
 import { useTheme } from '../../src/theme/ThemeContext';
 
 export default function TabsLayout() {
   const { palette } = useTheme();
   const { t } = useI18n();
+  const { loaded, startScreen } = usePrefs();
+  const router = useRouter();
+  const redirected = useRef(false);
+
+  // Land on the user's preferred start screen, once per app launch.
+  useEffect(() => {
+    if (loaded && startScreen === 'places' && !redirected.current) {
+      redirected.current = true;
+      router.replace('/(tabs)/places');
+    }
+  }, [loaded, startScreen, router]);
 
   return (
     <Tabs

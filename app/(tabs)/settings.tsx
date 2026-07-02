@@ -9,13 +9,33 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
 import { toCsv, toJson } from '../../src/domain/export';
 import { parseBackup } from '../../src/domain/import';
+import { findOrphanFiles } from '../../src/domain/maintenance';
 import { parsePlacePackage } from '../../src/domain/placePackage';
+import {
+  deleteAllMediaFiles,
+  deleteMediaFile,
+  listMediaFiles,
+} from '../../src/media/files';
+import {
+  cleanupOrphanMedia,
+  listReferencedMediaPaths,
+  resetAllData,
+  vacuumDatabase,
+} from '../../src/repositories/maintenance';
 import { importPlacePackage } from '../../src/repositories/placePackage';
+import { usePrefs } from '../../src/prefs/PrefsContext';
+import {
+  CURRENCIES,
+  Currency,
+  SortOrder,
+  StartScreen,
+} from '../../src/prefs/prefs';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { Lang, LANGUAGES } from '../../src/i18n/strings';
 import { latestAutoBackup } from '../../src/repositories/autoBackup';
@@ -28,6 +48,7 @@ import { Button, Dropdown, Segmented } from '../../src/ui/Controls';
 export default function Settings() {
   const { palette, mode, setMode, hue, setHue } = useTheme();
   const { t, lang, setLang } = useI18n();
+  const prefs = usePrefs();
   const [dataOpen, setDataOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [lastAuto, setLastAuto] = useState<{ uri: string; date: string } | null>(
@@ -74,6 +95,46 @@ export default function Settings() {
           await restoreBackup(backup);
           Alert.alert(t('importJson'), t('importDone'));
         },
+      },
+    ]);
+  };
+
+  const runCleanup = async () => {
+    const removedRows = await cleanupOrphanMedia();
+    const [disk, referenced] = await Promise.all([
+      listMediaFiles(),
+      listReferencedMediaPaths(),
+    ]);
+    const orphanFiles = findOrphanFiles(disk, referenced);
+    for (const f of orphanFiles) await deleteMediaFile(f);
+    await vacuumDatabase();
+    Alert.alert(
+      t('cleanupDone'),
+      t('cleanupResult')
+        .replace('{rows}', String(removedRows))
+        .replace('{files}', String(orphanFiles.length))
+    );
+  };
+
+  const hardReset = () => {
+    Alert.alert(t('hardReset'), t('hardResetConfirm1'), [
+      { text: t('cancel'), style: 'cancel' },
+      {
+        text: t('continueLabel'),
+        style: 'destructive',
+        onPress: () =>
+          Alert.alert(t('hardReset'), t('hardResetConfirm2'), [
+            { text: t('cancel'), style: 'cancel' },
+            {
+              text: t('yesDeleteAll'),
+              style: 'destructive',
+              onPress: async () => {
+                await resetAllData();
+                await deleteAllMediaFiles();
+                Alert.alert(t('hardReset'), t('hardResetDone'));
+              },
+            },
+          ]),
       },
     ]);
   };
@@ -165,6 +226,43 @@ export default function Settings() {
       />
 
       <Text style={[styles.section, { color: palette.textMuted }]}>
+        {t('preferences')}
+      </Text>
+      <View style={{ gap: 12 }}>
+        <Dropdown<StartScreen>
+          label={t('startScreen')}
+          value={prefs.startScreen}
+          options={['dashboard', 'places']}
+          labelOf={(v) => (v === 'dashboard' ? t('dashboard') : t('places'))}
+          onChange={(v) => prefs.setPref('startScreen', v)}
+        />
+        <Dropdown<SortOrder>
+          label={t('sortOrder')}
+          value={prefs.sortOrder}
+          options={['recent', 'rating', 'alpha']}
+          labelOf={(v) => t(`sort_${v}`)}
+          onChange={(v) => prefs.setPref('sortOrder', v)}
+        />
+        <Dropdown<Currency>
+          label={t('currency')}
+          value={prefs.currency}
+          options={[...CURRENCIES]}
+          labelOf={(v) => v}
+          onChange={(v) => prefs.setPref('currency', v)}
+        />
+        <View style={styles.switchRow}>
+          <Text style={{ color: palette.text, fontSize: 15, fontWeight: '600' }}>
+            {t('compactList')}
+          </Text>
+          <Switch
+            value={prefs.compactList}
+            onValueChange={(v) => prefs.setPref('compactList', v)}
+            trackColor={{ true: palette.primary }}
+          />
+        </View>
+      </View>
+
+      <Text style={[styles.section, { color: palette.textMuted }]}>
         {t('dataManagement')}
       </Text>
       <Pressable
@@ -209,6 +307,8 @@ export default function Settings() {
                 variant="ghost"
                 onPress={importSharedPlace}
               />
+              <Button title={`🧹 ${t('cleanup')}`} variant="ghost" onPress={runCleanup} />
+              <Button title={`🗑️ ${t('hardReset')}`} variant="danger" onPress={hardReset} />
               {lastAuto ? (
                 <>
                   <Text
@@ -251,6 +351,12 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
   },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: {

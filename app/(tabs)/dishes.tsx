@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Dish } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { usePrefs } from '../../src/prefs/PrefsContext';
 import { listDishes } from '../../src/repositories/dishes';
 import { listMedia } from '../../src/repositories/media';
 import { listPlaces } from '../../src/repositories/places';
@@ -20,6 +21,7 @@ import { RatingBadge } from '../../src/ui/RatingBadge';
 export default function DishesScreen() {
   const { palette } = useTheme();
   const { t } = useI18n();
+  const { currency } = usePrefs();
   const router = useRouter();
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [placeNames, setPlaceNames] = useState<Record<number, string>>({});
@@ -76,7 +78,7 @@ export default function DishesScreen() {
                 </Text>
                 <Text style={{ color: palette.textMuted, marginTop: 2 }}>
                   {placeNames[item.placeId] ?? ''}
-                  {item.price != null ? ` · € ${item.price.toFixed(2)}` : ''}
+                  {item.price != null ? ` · ${currency} ${item.price.toFixed(2)}` : ''}
                 </Text>
               </View>
               <RatingBadge value={item.rating} />

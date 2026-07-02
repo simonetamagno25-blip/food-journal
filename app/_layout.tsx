@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initDatabase } from '../src/db/database';
 import { runAutoBackup } from '../src/repositories/autoBackup';
 import { I18nProvider } from '../src/i18n/I18nContext';
+import { PrefsProvider } from '../src/prefs/PrefsContext';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeContext';
 
 function ThemedStack() {
@@ -48,6 +49,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
+          <PrefsProvider>
           <I18nProvider>
             {ready ? (
               <ThemedStack />
@@ -64,6 +66,7 @@ export default function RootLayout() {
               </View>
             )}
           </I18nProvider>
+          </PrefsProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { extractReceiptTotal } from '../../src/domain/receipt';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { usePrefs } from '../../src/prefs/PrefsContext';
 import { pickReceiptImage, recognizeTextFromImage } from '../../src/media/ocr';
 import { addVisit } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
@@ -13,6 +14,7 @@ const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 export default function VisitEdit() {
   const { palette } = useTheme();
   const { t } = useI18n();
+  const { currency } = usePrefs();
   const router = useRouter();
   const params = useLocalSearchParams<{ placeId: string }>();
   const placeId = Number(params.placeId);
@@ -69,7 +71,7 @@ export default function VisitEdit() {
         value={spend}
         onChangeText={setSpend}
         keyboardType="numeric"
-        placeholder="€"
+        placeholder={currency}
       />
       <Button title={`🧾 ${t('readReceipt')}`} variant="ghost" onPress={scanReceipt} />
       <View style={{ height: 14 }} />

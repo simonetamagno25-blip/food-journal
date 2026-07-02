@@ -13,6 +13,7 @@ import {
 import { addCategory, getCategories } from '../../src/domain/categories';
 import { Category, Media, MediaKind } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { usePrefs } from '../../src/prefs/PrefsContext';
 import { deleteMediaFile } from '../../src/media/files';
 import { pickImage, pickPdf } from '../../src/media/pickers';
 import { addMedia, deleteMedia, listMedia } from '../../src/repositories/media';
@@ -33,6 +34,7 @@ const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 export default function PlaceEdit() {
   const { palette } = useTheme();
   const { t } = useI18n();
+  const { currency } = usePrefs();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = params.id ? Number(params.id) : undefined;
@@ -223,7 +225,7 @@ export default function PlaceEdit() {
             value={pricePaid}
             onChangeText={setPricePaid}
             keyboardType="numeric"
-            placeholder="€"
+            placeholder={currency}
           />
         </>
       )}
