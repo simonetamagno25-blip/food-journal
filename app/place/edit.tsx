@@ -17,6 +17,7 @@ import { useI18n } from '../../src/i18n/I18nContext';
 import { usePrefs } from '../../src/prefs/PrefsContext';
 import { deleteMediaFile } from '../../src/media/files';
 import { pickImage, pickPdf } from '../../src/media/pickers';
+import { addDish } from '../../src/repositories/dishes';
 import { addMedia, deleteMedia, listMedia } from '../../src/repositories/media';
 import {
   createPlace,
@@ -28,9 +29,9 @@ import {
 import { addVisit } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Button, Field, Segmented } from '../../src/ui/Controls';
+import { RatingSlider } from '../../src/ui/RatingSlider';
 
 type PendingMedia = { kind: MediaKind; path: string; existingId?: number };
-const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export default function PlaceEdit() {
   const { palette } = useTheme();
@@ -55,6 +56,10 @@ export default function PlaceEdit() {
   const [rating, setRating] = useState<number>(8);
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [pricePaid, setPricePaid] = useState('');
+  // Optional first dish (create mode only)
+  const [dishName, setDishName] = useState('');
+  const [dishPrice, setDishPrice] = useState('');
+  const [dishRating, setDishRating] = useState<number>(8);
   const [media, setMedia] = useState<PendingMedia[]>([]);
   const [removedIds, setRemovedIds] = useState<number[]>([]);
   const [error, setError] = useState<string | undefined>();
@@ -127,13 +132,26 @@ export default function PlaceEdit() {
         const spendNum = pricePaid.trim()
           ? Number(pricePaid.replace(',', '.'))
           : null;
-        await addVisit({
+        const visitId = await addVisit({
           placeId,
           date: date.trim() || new Date().toISOString().slice(0, 10),
           rating,
           spend: spendNum != null && !isNaN(spendNum) ? spendNum : null,
           notes: null,
         });
+        if (dishName.trim()) {
+          const priceNum = dishPrice.trim()
+            ? Number(dishPrice.replace(',', '.'))
+            : null;
+          await addDish({
+            placeId,
+            visitId,
+            name: dishName.trim(),
+            price: priceNum != null && !isNaN(priceNum) ? priceNum : null,
+            rating: dishRating,
+            notes: null,
+          });
+        }
       }
     } else {
       placeId = id!;
@@ -213,7 +231,7 @@ export default function PlaceEdit() {
           <Text style={[styles.subLabel, { color: palette.textMuted }]}>
             {t('rating')}
           </Text>
-          <Segmented options={RATINGS} value={rating} onChange={setRating} />
+          <RatingSlider value={rating} onChange={setRating} />
           <View style={{ height: 12 }} />
           <Field
             label={t('date')}
@@ -228,6 +246,31 @@ export default function PlaceEdit() {
             keyboardType="numeric"
             placeholder={currency}
           />
+
+          <Text style={[styles.label, { color: palette.textMuted }]}>
+            {t('firstDish')}
+          </Text>
+          <Field
+            label={t('dishName')}
+            value={dishName}
+            onChangeText={setDishName}
+          />
+          {dishName.trim() ? (
+            <>
+              <Field
+                label={t('price')}
+                value={dishPrice}
+                onChangeText={setDishPrice}
+                keyboardType="numeric"
+                placeholder={currency}
+              />
+              <Text style={[styles.subLabel, { color: palette.textMuted }]}>
+                {t('rating')}
+              </Text>
+              <RatingSlider value={dishRating} onChange={setDishRating} />
+              <View style={{ height: 12 }} />
+            </>
+          ) : null}
         </>
       )}
 

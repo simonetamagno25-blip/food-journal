@@ -7,9 +7,8 @@ import { usePrefs } from '../../src/prefs/PrefsContext';
 import { pickReceiptImage, recognizeTextFromImage } from '../../src/media/ocr';
 import { addVisit } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
-import { Button, Field, Segmented } from '../../src/ui/Controls';
-
-const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+import { Button, Field } from '../../src/ui/Controls';
+import { RatingSlider } from '../../src/ui/RatingSlider';
 
 export default function VisitEdit() {
   const { palette } = useTheme();
@@ -63,7 +62,7 @@ export default function VisitEdit() {
       <Field label={t('date')} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
 
       <Text style={[styles.label, { color: palette.textMuted }]}>{t('rating')}</Text>
-      <Segmented options={RATINGS} value={rating} onChange={setRating} />
+      <RatingSlider value={rating} onChange={setRating} />
       <View style={{ height: 14 }} />
 
       <Field
