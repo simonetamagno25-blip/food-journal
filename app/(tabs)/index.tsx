@@ -2,11 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Badge, computeBadges } from '../../src/domain/badges';
+import { computeSpendTrend, SpendTrendPoint } from '../../src/domain/spendTrend';
 import { computeStats, DashboardStats } from '../../src/domain/stats';
+import { Place, Visit } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { loadBackup } from '../../src/repositories/backup';
 import { getDashboardData, Period } from '../../src/repositories/dashboard';
 import { useTheme } from '../../src/theme/ThemeContext';
+import { BadgesRow } from '../../src/ui/BadgesRow';
 import { Segmented } from '../../src/ui/Controls';
+import { SpendTrendChart } from '../../src/ui/SpendTrendChart';
 import { StatCard } from '../../src/ui/StatCard';
 import { SuggestModal } from '../../src/ui/SuggestModal';
 
@@ -18,6 +24,10 @@ export default function Dashboard() {
   const [period, setPeriod] = useState<Period>('all');
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [suggestOpen, setSuggestOpen] = useState(false);
+  const [badges, setBadges] = useState<Badge[]>([]);
+  const [allVisits, setAllVisits] = useState<Visit[]>([]);
+  const [allPlaces, setAllPlaces] = useState<Place[]>([]);
+  const [trendCat, setTrendCat] = useState<string>('__all__');
 
   useFocusEffect(
     useCallback(() => {
@@ -25,11 +35,25 @@ export default function Dashboard() {
       (async () => {
         const { places, dishes, totalSpend } = await getDashboardData(period);
         if (active) setStats(computeStats(places, dishes, totalSpend));
+        // Badges and price trend are all-time: use the full dataset.
+        const all = await loadBackup();
+        if (active) {
+          setBadges(computeBadges(all.places, all.visits, all.dishes));
+          setAllVisits(all.visits);
+          setAllPlaces(all.places);
+        }
       })();
       return () => {
         active = false;
       };
     }, [period])
+  );
+
+  const trendCategories = [...new Set(allPlaces.map((p) => p.category))];
+  const trend: SpendTrendPoint[] = computeSpendTrend(
+    allVisits,
+    allPlaces,
+    trendCat === '__all__' ? undefined : trendCat
   );
 
   const s = stats;
@@ -86,6 +110,27 @@ export default function Dashboard() {
       ) : (
         <Text style={{ color: palette.textMuted }}>—</Text>
       )}
+
+      <Text style={[styles.section, { color: palette.textMuted }]}>
+        {t('badges')}
+      </Text>
+      <BadgesRow badges={badges} />
+
+      <Text style={[styles.section, { color: palette.textMuted }]}>
+        {t('spendTrend')}
+      </Text>
+      {trendCategories.length > 1 && (
+        <Segmented
+          options={['__all__', ...trendCategories]}
+          value={trendCat}
+          onChange={setTrendCat}
+          labelOf={(v) => (v === '__all__' ? t('allCategories') : v)}
+        />
+      )}
+      <Text style={{ color: palette.textMuted, fontSize: 12 }}>
+        {t('avgPerVisit')}
+      </Text>
+      <SpendTrendChart trend={trend} />
 
       <Pressable
         onPress={() => setSuggestOpen(true)}

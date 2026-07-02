@@ -18,10 +18,12 @@ export function FilterBar({
   filter,
   onChange,
   cities,
+  tags = [],
 }: {
   filter: PlaceFilter;
   onChange: (f: PlaceFilter) => void;
   cities: string[];
+  tags?: string[];
 }) {
   const { palette } = useTheme();
   const { t } = useI18n();
@@ -68,7 +70,33 @@ export function FilterBar({
             onChange({ ...filter, toTry: filter.toTry ? undefined : true })
           }
         />
+        <FlagChip
+          label={`☠️ ${t('blacklist')}`}
+          active={!!filter.blacklisted}
+          onPress={() =>
+            onChange({
+              ...filter,
+              blacklisted: filter.blacklisted ? undefined : true,
+            })
+          }
+        />
       </View>
+
+      {tags.length > 0 && (
+        <>
+          <Text style={[styles.label, { color: palette.textMuted }]}>
+            {t('tags')}
+          </Text>
+          <Segmented
+            options={['__all__', ...tags]}
+            value={filter.tag ?? '__all__'}
+            onChange={(v) =>
+              onChange({ ...filter, tag: v === '__all__' ? undefined : v })
+            }
+            labelOf={(v) => (v === '__all__' ? t('allTags') : `#${v}`)}
+          />
+        </>
+      )}
 
       <Text style={[styles.label, { color: palette.textMuted }]}>
         {t('category')}

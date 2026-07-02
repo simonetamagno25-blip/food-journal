@@ -27,9 +27,14 @@ export function parseBackup(json: string): Backup {
       ...(p as unknown as Backup['places'][number]),
       toTry: p.toTry === true,
       favorite: p.favorite === true,
+      blacklisted: p.blacklisted === true,
     })),
     visits: b.visits as Backup['visits'],
     dishes: b.dishes as Backup['dishes'],
     media: b.media as Backup['media'],
+    // Older backups predate tags; default to none.
+    placeTags: Array.isArray(b.placeTags)
+      ? (b.placeTags as Backup['placeTags'])
+      : [],
   };
 }

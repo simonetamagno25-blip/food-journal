@@ -52,7 +52,7 @@ export async function getDashboardData(period: Period): Promise<DashboardData> {
   // Places that have at least one visit in the period, with their in-period stats.
   const placeRows = await db.getAllAsync<any>(
     `SELECT p.id, p.name, p.category, p.address, p.city, p.notes, p.created_at,
-            p.to_try, p.favorite,
+            p.to_try, p.favorite, p.blacklisted,
             AVG(v.rating) AS avgRating, COUNT(v.id) AS visitCount,
             AVG(v.spend) AS avgSpend, SUM(v.spend) AS totalSpend
      FROM places p
@@ -72,6 +72,8 @@ export async function getDashboardData(period: Period): Promise<DashboardData> {
     createdAt: r.created_at,
     toTry: r.to_try === 1,
     favorite: r.favorite === 1,
+    blacklisted: r.blacklisted === 1,
+    tags: [],
     avgRating: r.avgRating != null ? Math.round(r.avgRating * 10) / 10 : null,
     visitCount: r.visitCount,
     avgSpend: r.avgSpend != null ? Math.round(r.avgSpend * 100) / 100 : null,

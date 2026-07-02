@@ -15,13 +15,22 @@ export function __setDbForTests(d: SQLite.SQLiteDatabase): void {
   db = d;
 }
 
-export const LATEST_DB_VERSION = 1;
+export const LATEST_DB_VERSION = 2;
 
 /** MIGRATIONS[n] upgrades a database from version n to n+1. */
 const MIGRATIONS: string[][] = [
   [
     'ALTER TABLE places ADD COLUMN to_try INTEGER NOT NULL DEFAULT 0;',
     'ALTER TABLE places ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;',
+  ],
+  [
+    'ALTER TABLE places ADD COLUMN blacklisted INTEGER NOT NULL DEFAULT 0;',
+    `CREATE TABLE IF NOT EXISTS place_tags (
+       place_id INTEGER NOT NULL,
+       tag TEXT NOT NULL,
+       PRIMARY KEY (place_id, tag),
+       FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+     );`,
   ],
 ];
 

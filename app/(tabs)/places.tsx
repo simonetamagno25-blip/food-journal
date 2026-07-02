@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { PlaceFilter, PlaceWithRating } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
-import { listCities, listPlaces } from '../../src/repositories/places';
+import { listAllTags, listCities, listPlaces } from '../../src/repositories/places';
 import { listMedia } from '../../src/repositories/media';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { FilterBar } from '../../src/ui/FilterBar';
@@ -24,12 +24,14 @@ export default function PlacesScreen() {
   const [places, setPlaces] = useState<PlaceWithRating[]>([]);
   const [covers, setCovers] = useState<Record<number, string>>({});
   const [cities, setCities] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
   const [filter, setFilter] = useState<PlaceFilter>({});
 
   const load = useCallback(async (f: PlaceFilter) => {
-    const [rows, cityList, media] = await Promise.all([
+    const [rows, cityList, tagList, media] = await Promise.all([
       listPlaces(f),
       listCities(),
+      listAllTags(),
       listMedia({ kind: 'place_photo' }),
     ]);
     const map: Record<number, string> = {};
@@ -39,6 +41,7 @@ export default function PlacesScreen() {
     setPlaces(rows);
     setCovers(map);
     setCities(cityList);
+    setTags(tagList);
   }, []);
 
   useFocusEffect(
@@ -54,7 +57,7 @@ export default function PlacesScreen() {
         keyExtractor={(p) => String(p.id)}
         contentContainerStyle={styles.list}
         ListHeaderComponent={
-          <FilterBar filter={filter} onChange={setFilter} cities={cities} />
+          <FilterBar filter={filter} onChange={setFilter} cities={cities} tags={tags} />
         }
         ListEmptyComponent={
           <Text style={[styles.empty, { color: palette.textMuted }]}>
@@ -105,6 +108,14 @@ function PlaceCard({
             </View>
           ) : null}
           <View style={{ flex: 1 }} />
+          {place.blacklisted ? (
+            <Ionicons
+              name="skull"
+              size={20}
+              color="#FF5A5A"
+              style={{ marginRight: 8 }}
+            />
+          ) : null}
           {place.favorite ? (
             <Ionicons
               name="star"
@@ -124,6 +135,11 @@ function PlaceCard({
             {place.city ? ` · ${place.city}` : ''}
             {place.visitCount ? ` · ${place.visitCount} ` : ''}
           </Text>
+          {place.tags.length > 0 ? (
+            <Text style={styles.cardTags} numberOfLines={1}>
+              {place.tags.map((x) => `#${x}`).join(' ')}
+            </Text>
+          ) : null}
         </View>
       </ImageBackground>
     </Pressable>
@@ -155,6 +171,7 @@ const styles = StyleSheet.create({
   cardFooter: { padding: 14 },
   cardTitle: { color: '#fff', fontSize: 22, fontWeight: '800' },
   cardSub: { color: '#e6e6e6', fontSize: 14, marginTop: 2, fontWeight: '600' },
+  cardTags: { color: '#d9d9d9', fontSize: 12, marginTop: 2, fontWeight: '600' },
   fab: {
     position: 'absolute',
     right: 20,

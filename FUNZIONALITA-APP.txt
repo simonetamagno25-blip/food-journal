@@ -20,7 +20,19 @@ tutti i dati restano sul telefono, in un database SQLite locale.
   tuoi, con filtri opzionali per categoria e citta'. La scelta e'
   pesata sui voti (i locali che ti sono piaciuti di piu' escono piu'
   spesso; i posti nuovi senza voto hanno comunque una chance).
+  I locali in blacklist ("Mai piu'") non vengono MAI suggeriti.
   Dal risultato puoi aprire la scheda del locale o ripescare.
+- MEDAGLIE (gamification personale): 6 obiettivi calcolati sui tuoi
+  dati, con progresso visibile (es. 12/20):
+  * Esploratore: 10 posti nuovi in un mese
+  * Abitudinario: 5 visite nello stesso locale
+  * Pizza Lover: 20 pizzerie recensite
+  * Critico: 50 visite registrate
+  * Giramondo: 5 citta' diverse
+  * Buongustaio: 30 piatti valutati
+- ANDAMENTO PREZZI (inflazione): grafico a barre con la spesa media
+  a visita per anno, filtrabile per categoria (es. quanto costava
+  una pizzata nel 2024 vs oggi)
 
 --------------------------------------------------------------------
 2. LOCALI
@@ -29,8 +41,17 @@ tutti i dati restano sul telefono, in un database SQLite locale.
   categoria, citta', numero visite e badge del voto medio colorato
   (rosso = basso, verde = alto)
 - Ricerca per nome
-- Filtri rapidi: Preferiti (stella), Da provare, categoria, voto
-  minimo, fascia di prezzo, citta'
+- Filtri rapidi: Preferiti (stella), Da provare, Mai piu' (teschio),
+  TAG personalizzati, categoria, voto minimo, fascia di prezzo,
+  citta'
+- SISTEMA A TAG: etichette personalizzabili per contesto
+  (#romantico, #pranzodilavoro, #vegano, #petfriendly...); si
+  scrivono separate da virgola nella scheda di modifica, appaiono
+  come chip nelle card e nella scheda, e si filtrano con un tocco
+- BLACKLIST "MAI PIU'": tocca il teschio nella scheda di un locale
+  per marcare i posti dove non tornare; appare il teschio rosso
+  sulla card, c'e' il filtro dedicato e il locale sparisce per
+  sempre dai suggerimenti di "Dove andiamo stasera?"
 - Aggiunta locale con: nome, categoria, indirizzo, citta', note
   personali, foto del locale, foto del menu, PDF del menu
 - Categorie predefinite (Ristorante, Pizzeria, Pub, Bar...) +
@@ -48,13 +69,27 @@ tutti i dati restano sul telefono, in un database SQLite locale.
 3. SCHEDA LOCALE
 --------------------------------------------------------------------
 - Intestazione con nome, categoria, citta', indirizzo, badge voto
-  medio, stella preferito, eventuale etichetta "Da provare"
+  medio, stella preferito, teschio "Mai piu'", eventuale etichetta
+  "Da provare", chip dei tag
+- CONDIVISIONE (icona in alto, senza cloud):
+  * CARD SOCIAL: genera un'immagine colorata col tema della tua app
+    (foto del locale, voto medio, piatti migliori, commento, tag) e
+    apre il menu di condivisione nativo (WhatsApp, Instagram...)
+  * Condividi come messaggio: testo formattato pronto da incollare
+  * Invia pacchetto (JSON): esporta il singolo locale con visite,
+    piatti e tag; chi usa la stessa app lo importa dalle
+    Impostazioni ("Importa locale condiviso")
 - Galleria foto (del locale e dei piatti)
 - Note personali
 - Menu: foto e PDF, apribili/condivisibili
 - Storico visite: data, voto, spesa, note; eliminazione singola
 - Piatti provati: nome, prezzo, voto, foto; tocca per modificare
 - Aggiungi visita (data, voto 1-10, spesa, note)
+- LEGGI SCONTRINO (OCR offline): fotografi lo scontrino e l'app
+  legge da sola il totale e lo mette nel campo Spesa (riconosce
+  TOTALE / TOT. / IMPORTO, virgole e migliaia all'italiana).
+  Nota: l'OCR usa ML Kit on-device e funziona nell'app installata
+  (APK); in Expo Go appare un avviso.
 - Aggiungi piatto (nome, prezzo, voto, commenti, foto)
 - Modifica ed eliminazione del locale (con tutti i dati collegati)
 
@@ -80,7 +115,11 @@ tutti i dati restano sul telefono, in un database SQLite locale.
   * Esporta JSON (backup completo condivisibile)
   * Esporta CSV (visite in formato tabella, apribile in Excel)
   * Importa JSON (ripristina un backup, anche vecchio)
+  * Importa locale condiviso (il "pacchetto locale" ricevuto da un
+    amico si aggiunge ai tuoi senza toccare il resto)
   * Data dell'ultimo backup automatico + condivisione dello stesso
+- I backup includono anche tag e blacklist (i vecchi backup si
+  importano comunque senza problemi)
 
 --------------------------------------------------------------------
 6. BACKUP AUTOMATICO
@@ -91,6 +130,16 @@ tutti i dati restano sul telefono, in un database SQLite locale.
 - Nessuna configurazione necessaria: funziona e basta
 
 --------------------------------------------------------------------
+7. SCORCIATOIE E LINK RAPIDI (base per i widget)
+--------------------------------------------------------------------
+- L'app risponde ai link "foodjournal://": ad esempio
+  foodjournal://place/edit apre subito "Aggiungi locale".
+  Con un'app di scorciatoie Android (o i collegamenti rapidi del
+  launcher) puoi creare bottoni sulla home tipo "Aggiungi visita".
+  Veri widget di home screen richiedono la build nativa (APK) e
+  sono il passo successivo naturale.
+
+--------------------------------------------------------------------
 NOTE TECNICHE (per chi sviluppa)
 --------------------------------------------------------------------
 - Expo SDK 57 / React Native + TypeScript, router a tab
@@ -98,7 +147,9 @@ NOTE TECNICHE (per chi sviluppa)
   esistenti sopravvivono agli aggiornamenti dell'app)
 - Ruota colori: libreria reanimated-color-picker (puro JS,
   compatibile con APK standalone)
-- 38 test automatici (Jest); comandi: npm test, npx tsc --noEmit,
+- Card social: react-native-view-shot + condivisione nativa
+- OCR: @react-native-ml-kit/text-recognition (solo build nativa)
+- 73 test automatici (Jest); comandi: npm test, npx tsc --noEmit,
   npx expo start
 - Documentazione: README.md, specifiche e piani in docs/superpowers/
 ====================================================================

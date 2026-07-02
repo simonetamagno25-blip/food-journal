@@ -14,6 +14,8 @@ import {
 } from 'react-native';
 import { toCsv, toJson } from '../../src/domain/export';
 import { parseBackup } from '../../src/domain/import';
+import { parsePlacePackage } from '../../src/domain/placePackage';
+import { importPlacePackage } from '../../src/repositories/placePackage';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { Lang, LANGUAGES } from '../../src/i18n/strings';
 import { latestAutoBackup } from '../../src/repositories/autoBackup';
@@ -78,6 +80,22 @@ export default function Settings() {
         },
       },
     ]);
+  };
+
+  const importSharedPlace = async () => {
+    const res = await DocumentPicker.getDocumentAsync({
+      type: 'application/json',
+      copyToCacheDirectory: true,
+    });
+    if (res.canceled || !res.assets?.length) return;
+    try {
+      const text = await FileSystem.readAsStringAsync(res.assets[0].uri);
+      const pkg = parsePlacePackage(text);
+      await importPlacePackage(pkg);
+      Alert.alert(t('importPlace'), t('importPlaceDone'));
+    } catch {
+      Alert.alert(t('importPlace'), t('importPlaceError'));
+    }
   };
 
   return (
@@ -174,6 +192,11 @@ export default function Settings() {
               <Button title={t('exportJson')} onPress={() => exportFile('json')} />
               <Button title={t('exportCsv')} onPress={() => exportFile('csv')} />
               <Button title={t('importJson')} variant="ghost" onPress={importJson} />
+              <Button
+                title={t('importPlace')}
+                variant="ghost"
+                onPress={importSharedPlace}
+              />
               {lastAuto ? (
                 <>
                   <Text

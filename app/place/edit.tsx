@@ -16,7 +16,13 @@ import { useI18n } from '../../src/i18n/I18nContext';
 import { deleteMediaFile } from '../../src/media/files';
 import { pickImage, pickPdf } from '../../src/media/pickers';
 import { addMedia, deleteMedia, listMedia } from '../../src/repositories/media';
-import { createPlace, getPlace, updatePlace } from '../../src/repositories/places';
+import {
+  createPlace,
+  getPlace,
+  getPlaceTags,
+  setPlaceTags,
+  updatePlace,
+} from '../../src/repositories/places';
 import { addVisit } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Button, Field, Segmented } from '../../src/ui/Controls';
@@ -40,6 +46,7 @@ export default function PlaceEdit() {
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [notes, setNotes] = useState('');
+  const [tagsText, setTagsText] = useState('');
   const [toTry, setToTry] = useState(false);
   // First-visit fields (create mode only)
   const [rating, setRating] = useState<number>(8);
@@ -63,6 +70,7 @@ export default function PlaceEdit() {
       setAddress(p.address ?? '');
       setCity(p.city ?? '');
       setNotes(p.notes ?? '');
+      setTagsText((await getPlaceTags(id)).join(', '));
       setToTry(p.toTry);
       const existing = await listMedia({ placeId: id });
       setMedia(
@@ -128,6 +136,7 @@ export default function PlaceEdit() {
       placeId = id!;
       await updatePlace(id!, { ...input, toTry });
     }
+    await setPlaceTags(placeId, tagsText.split(','));
 
     for (const rid of removedIds) await deleteMedia(rid);
     for (const m of media) {
@@ -219,6 +228,12 @@ export default function PlaceEdit() {
         </>
       )}
 
+      <Field
+        label={t('tags')}
+        value={tagsText}
+        onChangeText={setTagsText}
+        placeholder={t('tagsPlaceholder')}
+      />
       <Field label={t('notes')} value={notes} onChangeText={setNotes} multiline />
 
       <Text style={[styles.label, { color: palette.textMuted }]}>
