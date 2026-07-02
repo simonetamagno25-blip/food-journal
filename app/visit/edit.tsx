@@ -1,7 +1,9 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { extractReceiptTotal } from '../../src/domain/receipt';
 import { useI18n } from '../../src/i18n/I18nContext';
+import { pickReceiptImage, recognizeTextFromImage } from '../../src/media/ocr';
 import { addVisit } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Button, Field, Segmented } from '../../src/ui/Controls';
@@ -20,6 +22,22 @@ export default function VisitEdit() {
   const [rating, setRating] = useState<number>(8);
   const [spend, setSpend] = useState('');
   const [notes, setNotes] = useState('');
+
+  const scanReceipt = async () => {
+    const uri = await pickReceiptImage();
+    if (!uri) return;
+    const text = await recognizeTextFromImage(uri);
+    if (text == null) {
+      Alert.alert(t('readReceipt'), t('receiptUnavailable'));
+      return;
+    }
+    const total = extractReceiptTotal(text);
+    if (total == null) {
+      Alert.alert(t('readReceipt'), t('receiptNoTotal'));
+      return;
+    }
+    setSpend(String(total));
+  };
 
   const save = async () => {
     const spendNum = spend.trim() ? Number(spend.replace(',', '.')) : null;
@@ -53,6 +71,8 @@ export default function VisitEdit() {
         keyboardType="numeric"
         placeholder="€"
       />
+      <Button title={`🧾 ${t('readReceipt')}`} variant="ghost" onPress={scanReceipt} />
+      <View style={{ height: 14 }} />
       <Field label={t('notes')} value={notes} onChangeText={setNotes} multiline />
 
       <View style={{ height: 10 }} />

@@ -1,5 +1,5 @@
 import { getDb } from '../db/database';
-import { Backup } from '../domain/export';
+import { Backup, PlaceTagsEntry } from '../domain/export';
 import { Dish, Media, Place, Visit } from '../domain/types';
 
 export async function loadBackup(): Promise<Backup> {
@@ -8,6 +8,9 @@ export async function loadBackup(): Promise<Backup> {
   const visitRows = await db.getAllAsync<any>('SELECT * FROM visits');
   const dishRows = await db.getAllAsync<any>('SELECT * FROM dishes');
   const mediaRows = await db.getAllAsync<any>('SELECT * FROM media');
+  const tagRows = await db.getAllAsync<any>(
+    'SELECT place_id, tag FROM place_tags ORDER BY rowid'
+  );
 
   const places: Place[] = placeRows.map((r) => ({
     id: r.id,
@@ -19,6 +22,7 @@ export async function loadBackup(): Promise<Backup> {
     createdAt: r.created_at,
     toTry: r.to_try === 1,
     favorite: r.favorite === 1,
+    blacklisted: r.blacklisted === 1,
   }));
   const visits: Visit[] = visitRows.map((r) => ({
     id: r.id,
@@ -45,22 +49,40 @@ export async function loadBackup(): Promise<Backup> {
     path: r.path,
   }));
 
-  return { version: 1, places, visits, dishes, media };
+  const tagsByPlace = new Map<number, string[]>();
+  for (const r of tagRows) {
+    const list = tagsByPlace.get(r.place_id) ?? [];
+    list.push(r.tag);
+    tagsByPlace.set(r.place_id, list);
+  }
+  const placeTags: PlaceTagsEntry[] = [...tagsByPlace.entries()].map(
+    ([placeId, tags]) => ({ placeId, tags })
+  );
+
+  return { version: 1, places, visits, dishes, media, placeTags };
 }
 
 /** Replace all data with the backup contents. */
 export async function restoreBackup(b: Backup): Promise<void> {
   const db = getDb();
   await db.execAsync(
-    'DELETE FROM media; DELETE FROM dishes; DELETE FROM visits; DELETE FROM places;'
+    'DELETE FROM place_tags; DELETE FROM media; DELETE FROM dishes; DELETE FROM visits; DELETE FROM places;'
   );
   for (const p of b.places) {
     await db.runAsync(
-      `INSERT INTO places (id, name, category, address, city, notes, created_at, to_try, favorite)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO places (id, name, category, address, city, notes, created_at, to_try, favorite, blacklisted)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [p.id, p.name, p.category, p.address, p.city, p.notes, p.createdAt,
-       p.toTry ? 1 : 0, p.favorite ? 1 : 0]
+       p.toTry ? 1 : 0, p.favorite ? 1 : 0, p.blacklisted ? 1 : 0]
     );
+  }
+  for (const entry of b.placeTags ?? []) {
+    for (const tag of entry.tags) {
+      await db.runAsync(
+        `INSERT INTO place_tags (place_id, tag) VALUES (?, ?)`,
+        [entry.placeId, tag]
+      );
+    }
   }
   for (const v of b.visits) {
     await db.runAsync(

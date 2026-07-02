@@ -7,6 +7,9 @@ import {
   listPlaces,
   updatePlace,
   deletePlace,
+  setPlaceTags,
+  getPlaceTags,
+  listAllTags,
 } from '../src/repositories/places';
 
 beforeEach(() => {
@@ -78,6 +81,62 @@ test('updatePlace toggles favorite and toTry', async () => {
   const p = await getPlace(id);
   expect(p?.favorite).toBe(true);
   expect(p?.toTry).toBe(true);
+});
+
+const base = {
+  name: 'P', category: 'Bar', address: null, city: null, notes: null,
+  toTry: false, favorite: false,
+};
+
+test('blacklisted is stored, filterable and toggleable', async () => {
+  const good = await createPlace({ ...base, name: 'Buono' });
+  const bad = await createPlace({ ...base, name: 'MaiPiu', blacklisted: true });
+  expect((await getPlace(bad))?.blacklisted).toBe(true);
+  expect((await getPlace(good))?.blacklisted).toBe(false);
+  expect((await listPlaces({ blacklisted: true })).map((p) => p.name)).toEqual([
+    'MaiPiu',
+  ]);
+  await updatePlace(good, { blacklisted: true });
+  expect((await getPlace(good))?.blacklisted).toBe(true);
+});
+
+test('tags round-trip: set, replace, read back', async () => {
+  const id = await createPlace({ ...base, name: 'Tagged' });
+  await setPlaceTags(id, ['romantico', 'vegano']);
+  expect(await getPlaceTags(id)).toEqual(['romantico', 'vegano']);
+  await setPlaceTags(id, ['petfriendly']);
+  expect(await getPlaceTags(id)).toEqual(['petfriendly']);
+});
+
+test('setPlaceTags normalizes: trims, lowercases, dedupes, drops empty', async () => {
+  const id = await createPlace({ ...base, name: 'Norm' });
+  await setPlaceTags(id, ['  Romantico ', 'romantico', '', '#Vegano']);
+  expect(await getPlaceTags(id)).toEqual(['romantico', 'vegano']);
+});
+
+test('listAllTags returns distinct sorted tags across places', async () => {
+  const a = await createPlace({ ...base, name: 'A' });
+  const b = await createPlace({ ...base, name: 'B' });
+  await setPlaceTags(a, ['vegano', 'romantico']);
+  await setPlaceTags(b, ['vegano', 'pranzodilavoro']);
+  expect(await listAllTags()).toEqual(['pranzodilavoro', 'romantico', 'vegano']);
+});
+
+test('listPlaces filters by tag and includes tags', async () => {
+  const a = await createPlace({ ...base, name: 'Rom' });
+  const b = await createPlace({ ...base, name: 'Veg' });
+  await setPlaceTags(a, ['romantico']);
+  await setPlaceTags(b, ['vegano']);
+  const r = await listPlaces({ tag: 'romantico' });
+  expect(r.map((p) => p.name)).toEqual(['Rom']);
+  expect(r[0].tags).toEqual(['romantico']);
+});
+
+test('deletePlace removes its tags', async () => {
+  const id = await createPlace({ ...base, name: 'Gone' });
+  await setPlaceTags(id, ['vegano']);
+  await deletePlace(id);
+  expect(await listAllTags()).toEqual([]);
 });
 
 test('update and delete', async () => {

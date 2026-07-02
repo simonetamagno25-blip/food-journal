@@ -5,6 +5,7 @@ function place(name: string, avgRating: number | null): PlaceWithRating {
   return {
     id: name.length, name, category: 'Bar', address: null, city: null,
     notes: null, createdAt: '2026-01-01', toTry: false, favorite: false,
+    blacklisted: false, tags: [],
     avgRating, visitCount: avgRating == null ? 0 : 1, avgSpend: null, totalSpend: 0,
   };
 }
@@ -23,6 +24,13 @@ test('weighting favors higher ratings deterministically', () => {
   const b = place('Meh', 1); // weight 1 -> covers r in [9, 10)
   expect(pickRandomPlace([a, b], () => 0.5)?.name).toBe('Top'); // r = 5
   expect(pickRandomPlace([a, b], () => 0.95)?.name).toBe('Meh'); // r = 9.5
+});
+
+test('blacklisted places are never suggested', () => {
+  const bad = { ...place('MaiPiu', 10), blacklisted: true };
+  const ok = place('Ok', 1);
+  expect(pickRandomPlace([bad, ok], () => 0.01)?.name).toBe('Ok');
+  expect(pickRandomPlace([bad], () => 0.5)).toBeNull();
 });
 
 test('unrated place gets default weight 6', () => {

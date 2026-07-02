@@ -1,11 +1,17 @@
 import { Dish, Media, Place, Visit } from './types';
 
+export interface PlaceTagsEntry {
+  placeId: number;
+  tags: string[];
+}
+
 export interface Backup {
   version: 1;
   places: Place[];
   visits: Visit[];
   dishes: Dish[];
   media: Media[];
+  placeTags: PlaceTagsEntry[];
 }
 
 export function toJson(b: Backup): string {

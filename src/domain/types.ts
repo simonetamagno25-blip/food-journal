@@ -12,6 +12,7 @@ export interface Place {
   createdAt: string;
   toTry: boolean;
   favorite: boolean;
+  blacklisted: boolean;
 }
 
 export interface Visit {
@@ -48,6 +49,7 @@ export type PlaceWithRating = Place & {
   visitCount: number;
   avgSpend: number | null;
   totalSpend: number;
+  tags: string[];
 };
 
 export interface PlaceFilter {
@@ -59,4 +61,6 @@ export interface PlaceFilter {
   maxPrice?: number;
   toTry?: boolean;
   favorite?: boolean;
+  blacklisted?: boolean;
+  tag?: string;
 }

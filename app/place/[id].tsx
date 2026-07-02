@@ -20,7 +20,13 @@ import { Dish, Media, Place, Visit } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { listDishes } from '../../src/repositories/dishes';
 import { listMedia } from '../../src/repositories/media';
-import { deletePlace, getPlace, updatePlace } from '../../src/repositories/places';
+import {
+  deletePlace,
+  getPlace,
+  getPlaceTags,
+  updatePlace,
+} from '../../src/repositories/places';
+import { ShareCardModal } from '../../src/ui/ShareCardModal';
 import {
   avgRating,
   deleteVisit,
@@ -43,19 +49,23 @@ export default function PlaceDetail() {
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [photos, setPhotos] = useState<Media[]>([]);
   const [menu, setMenu] = useState<Media[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const load = useCallback(async () => {
-    const [p, a, v, d, allMedia] = await Promise.all([
+    const [p, a, v, d, allMedia, tagList] = await Promise.all([
       getPlace(id),
       avgRating(id),
       listVisits(id),
       listDishes(id),
       listMedia({ placeId: id }),
+      getPlaceTags(id),
     ]);
     setPlace(p);
     setAvg(a);
     setVisits(v);
     setDishes(d);
+    setTags(tagList);
     setPhotos(allMedia.filter((m) => m.kind === 'place_photo' || m.kind === 'dish_photo'));
     setMenu(allMedia.filter((m) => m.kind === 'menu_photo' || m.kind === 'menu_pdf'));
   }, [id]);
@@ -101,6 +111,9 @@ export default function PlaceDetail() {
           title: place.name,
           headerRight: () => (
             <View style={{ flexDirection: 'row', gap: 16 }}>
+              <Pressable onPress={() => setShareOpen(true)}>
+                <Ionicons name="share-social-outline" size={22} color={palette.text} />
+              </Pressable>
               <Pressable
                 onPress={async () => {
                   if (!place) return;
@@ -112,6 +125,19 @@ export default function PlaceDetail() {
                   name={place?.favorite ? 'star' : 'star-outline'}
                   size={22}
                   color={place?.favorite ? '#F5C518' : palette.text}
+                />
+              </Pressable>
+              <Pressable
+                onPress={async () => {
+                  if (!place) return;
+                  await updatePlace(id, { blacklisted: !place.blacklisted });
+                  load();
+                }}
+              >
+                <Ionicons
+                  name={place?.blacklisted ? 'skull' : 'skull-outline'}
+                  size={22}
+                  color={place?.blacklisted ? palette.danger : palette.text}
                 />
               </Pressable>
               <Pressable onPress={() => router.push(`/place/edit?id=${id}`)}>
@@ -142,9 +168,32 @@ export default function PlaceDetail() {
               {t('toTry')}
             </Text>
           ) : null}
+          {place.blacklisted ? (
+            <Text style={{ color: palette.danger, marginTop: 4, fontWeight: '800' }}>
+              ☠️ {t('blacklist')}
+            </Text>
+          ) : null}
         </View>
         <RatingBadge value={avg} size="lg" />
       </View>
+
+      {tags.length > 0 && (
+        <View style={styles.tagRow}>
+          {tags.map((tag) => (
+            <View
+              key={tag}
+              style={[
+                styles.tagChip,
+                { backgroundColor: palette.surfaceAlt, borderColor: palette.border },
+              ]}
+            >
+              <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>
+                #{tag}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       {photos.length > 0 && (
         <>
@@ -269,6 +318,17 @@ export default function PlaceDetail() {
           </Text>
         </Pressable>
       </View>
+
+      <ShareCardModal
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        place={place}
+        avg={avg}
+        visits={visits}
+        dishes={dishes}
+        tags={tags}
+        coverUri={photos[0]?.path}
+      />
     </ScrollView>
   );
 }
@@ -303,4 +363,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionText: { fontWeight: '700', fontSize: 15 },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  tagChip: {
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
 });

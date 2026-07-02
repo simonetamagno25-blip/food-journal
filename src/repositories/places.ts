@@ -11,6 +11,7 @@ type PlaceRow = {
   created_at: string;
   to_try: number;
   favorite: number;
+  blacklisted: number;
 };
 
 function mapPlace(r: PlaceRow): Place {
@@ -24,19 +25,23 @@ function mapPlace(r: PlaceRow): Place {
     createdAt: r.created_at,
     toTry: r.to_try === 1,
     favorite: r.favorite === 1,
+    blacklisted: r.blacklisted === 1,
   };
 }
 
 export async function createPlace(
-  input: Omit<Place, 'id' | 'createdAt'>
+  input: Omit<Place, 'id' | 'createdAt' | 'blacklisted'> & {
+    blacklisted?: boolean;
+  }
 ): Promise<number> {
   const db = getDb();
   const createdAt = new Date().toISOString();
   const res = await db.runAsync(
-    `INSERT INTO places (name, category, address, city, notes, created_at, to_try, favorite)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO places (name, category, address, city, notes, created_at, to_try, favorite, blacklisted)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [input.name, input.category, input.address, input.city, input.notes,
-     createdAt, input.toTry ? 1 : 0, input.favorite ? 1 : 0]
+     createdAt, input.toTry ? 1 : 0, input.favorite ? 1 : 0,
+     input.blacklisted ? 1 : 0]
   );
   return res.lastInsertRowId;
 }
@@ -44,7 +49,7 @@ export async function createPlace(
 export async function getPlace(id: number): Promise<Place | null> {
   const db = getDb();
   const row = await db.getFirstAsync<PlaceRow>(
-    `SELECT id, name, category, address, city, notes, created_at, to_try, favorite
+    `SELECT id, name, category, address, city, notes, created_at, to_try, favorite, blacklisted
      FROM places WHERE id = ?`,
     [id]
   );
@@ -66,6 +71,7 @@ export async function updatePlace(
     notes: 'notes',
     toTry: 'to_try',
     favorite: 'favorite',
+    blacklisted: 'blacklisted',
   };
   for (const [key, col] of Object.entries(map)) {
     if (key in input) {
@@ -90,7 +96,49 @@ export async function deletePlace(id: number): Promise<void> {
   await db.runAsync(`DELETE FROM visits WHERE place_id = ?`, [id]);
   await db.runAsync(`DELETE FROM dishes WHERE place_id = ?`, [id]);
   await db.runAsync(`DELETE FROM media WHERE place_id = ?`, [id]);
+  await db.runAsync(`DELETE FROM place_tags WHERE place_id = ?`, [id]);
   await db.runAsync(`DELETE FROM places WHERE id = ?`, [id]);
+}
+
+/** Trim, lowercase, strip a leading '#', dedupe, drop empties. */
+export function normalizeTags(tags: string[]): string[] {
+  const out: string[] = [];
+  for (const raw of tags) {
+    const t = raw.trim().replace(/^#/, '').toLowerCase();
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
+export async function setPlaceTags(
+  placeId: number,
+  tags: string[]
+): Promise<void> {
+  const db = getDb();
+  await db.runAsync(`DELETE FROM place_tags WHERE place_id = ?`, [placeId]);
+  for (const tag of normalizeTags(tags)) {
+    await db.runAsync(`INSERT INTO place_tags (place_id, tag) VALUES (?, ?)`, [
+      placeId,
+      tag,
+    ]);
+  }
+}
+
+export async function getPlaceTags(placeId: number): Promise<string[]> {
+  const db = getDb();
+  const rows = await db.getAllAsync<{ tag: string }>(
+    `SELECT tag FROM place_tags WHERE place_id = ? ORDER BY rowid`,
+    [placeId]
+  );
+  return rows.map((r) => r.tag);
+}
+
+export async function listAllTags(): Promise<string[]> {
+  const db = getDb();
+  const rows = await db.getAllAsync<{ tag: string }>(
+    `SELECT DISTINCT tag FROM place_tags ORDER BY tag`
+  );
+  return rows.map((r) => r.tag);
 }
 
 type PlaceRatingRow = PlaceRow & {
@@ -121,6 +169,13 @@ export async function listPlaces(
   }
   if (f.favorite) where.push(`p.favorite = 1`);
   if (f.toTry) where.push(`p.to_try = 1`);
+  if (f.blacklisted) where.push(`p.blacklisted = 1`);
+  if (f.tag) {
+    where.push(
+      `EXISTS (SELECT 1 FROM place_tags t WHERE t.place_id = p.id AND t.tag = ?)`
+    );
+    params.push(f.tag);
+  }
 
   const having: string[] = [];
   if (f.minRating != null) {
@@ -138,7 +193,7 @@ export async function listPlaces(
 
   const sql = `
     SELECT p.id, p.name, p.category, p.address, p.city, p.notes, p.created_at,
-           p.to_try, p.favorite,
+           p.to_try, p.favorite, p.blacklisted,
            AVG(v.rating) AS avgRating, COUNT(v.id) AS visitCount,
            AVG(v.spend) AS avgSpend, SUM(v.spend) AS totalSpend
     FROM places p
@@ -150,12 +205,22 @@ export async function listPlaces(
   `;
 
   const rows = await db.getAllAsync<PlaceRatingRow>(sql, params);
+  const tagRows = await db.getAllAsync<{ place_id: number; tag: string }>(
+    `SELECT place_id, tag FROM place_tags ORDER BY rowid`
+  );
+  const tagsByPlace = new Map<number, string[]>();
+  for (const t of tagRows) {
+    const list = tagsByPlace.get(t.place_id) ?? [];
+    list.push(t.tag);
+    tagsByPlace.set(t.place_id, list);
+  }
   return rows.map((r) => ({
     ...mapPlace(r),
     avgRating: r.avgRating != null ? Math.round(r.avgRating * 10) / 10 : null,
     visitCount: r.visitCount,
     avgSpend: r.avgSpend != null ? Math.round(r.avgSpend * 100) / 100 : null,
     totalSpend: r.totalSpend ?? 0,
+    tags: tagsByPlace.get(r.id) ?? [],
   }));
 }
 

@@ -45,15 +45,19 @@ async function columnNames(d: any, table: string): Promise<string[]> {
   return rows.map((r: { name: string }) => r.name);
 }
 
-test('fresh database has to_try and favorite and latest user_version', async () => {
+test('fresh database has to_try, favorite, blacklisted, place_tags and latest user_version', async () => {
   const d = SQLite.openDatabaseSync(':memory:');
   __setDbForTests(d as never);
   await initDatabase();
   const cols = await columnNames(d, 'places');
   expect(cols).toContain('to_try');
   expect(cols).toContain('favorite');
+  expect(cols).toContain('blacklisted');
+  const tagCols = await columnNames(d, 'place_tags');
+  expect(tagCols).toContain('place_id');
+  expect(tagCols).toContain('tag');
   const v = await (d as any).getFirstAsync('PRAGMA user_version');
-  expect(v.user_version).toBe(1);
+  expect(v.user_version).toBe(2);
 });
 
 test('v0 database is upgraded in place, preserving data', async () => {
@@ -68,8 +72,31 @@ test('v0 database is upgraded in place, preserving data', async () => {
   expect(p.name).toBe('Mario');
   expect(p.to_try).toBe(0);
   expect(p.favorite).toBe(0);
+  expect(p.blacklisted).toBe(0);
   const v = await (d as any).getFirstAsync('PRAGMA user_version');
-  expect(v.user_version).toBe(1);
+  expect(v.user_version).toBe(2);
+});
+
+test('v1 database gains blacklisted and place_tags, preserving flags', async () => {
+  const d = SQLite.openDatabaseSync(':memory:');
+  (d as any).execSync(V0_SCHEMA);
+  (d as any).execSync(
+    `ALTER TABLE places ADD COLUMN to_try INTEGER NOT NULL DEFAULT 0;
+     ALTER TABLE places ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;
+     PRAGMA user_version = 1;`
+  );
+  (d as any).execSync(
+    `INSERT INTO places (name, category, created_at, favorite) VALUES ('Luigi', 'Bar', '2026-01-01', 1)`
+  );
+  __setDbForTests(d as never);
+  await initDatabase();
+  const p = await (d as any).getFirstAsync('SELECT * FROM places');
+  expect(p.favorite).toBe(1);
+  expect(p.blacklisted).toBe(0);
+  const tagCols = await columnNames(d, 'place_tags');
+  expect(tagCols).toContain('tag');
+  const v = await (d as any).getFirstAsync('PRAGMA user_version');
+  expect(v.user_version).toBe(2);
 });
 
 test('running initDatabase twice is harmless', async () => {
