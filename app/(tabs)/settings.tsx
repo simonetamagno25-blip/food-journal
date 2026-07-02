@@ -22,18 +22,14 @@ import { latestAutoBackup } from '../../src/repositories/autoBackup';
 import { loadBackup, restoreBackup } from '../../src/repositories/backup';
 import { useTheme } from '../../src/theme/ThemeContext';
 import ColorPicker, { HueCircular } from 'reanimated-color-picker';
-import {
-  hexToHue,
-  HUE_PRESETS,
-  NEUTRAL_HUE,
-  ThemeMode,
-} from '../../src/theme/themes';
+import { hexToHue, NEUTRAL_HUE, ThemeMode } from '../../src/theme/themes';
 import { Button, Dropdown, Segmented } from '../../src/ui/Controls';
 
 export default function Settings() {
   const { palette, mode, setMode, hue, setHue } = useTheme();
   const { t, lang, setLang } = useI18n();
   const [dataOpen, setDataOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const [lastAuto, setLastAuto] = useState<{ uri: string; date: string } | null>(
     null
   );
@@ -112,37 +108,53 @@ export default function Settings() {
       />
 
       <Text style={[styles.section, { color: palette.textMuted }]}>{t('appColor')}</Text>
-      <ColorPicker
-        value={`hsl(${hue === NEUTRAL_HUE ? 0 : hue}, 100%, 50%)`}
-        onCompleteJS={(c) => setHue(hexToHue(c.hex))}
-        style={styles.wheelWrap}
+      <Pressable
+        onPress={() => setThemeOpen(true)}
+        style={[
+          styles.dataBtn,
+          { backgroundColor: palette.surface, borderColor: palette.border },
+        ]}
       >
-        <HueCircular
-          thumbSize={28}
-          style={styles.wheel}
-          containerStyle={{ backgroundColor: palette.bg }}
-        />
-      </ColorPicker>
-      <View style={styles.swatchRow}>
-        {HUE_PRESETS.map((h) => (
+        <Ionicons name="color-palette-outline" size={20} color={palette.primary} />
+        <Text style={{ color: palette.text, fontSize: 15, fontWeight: '600', flex: 1 }}>
+          {t('theme')}
+        </Text>
+        <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
+      </Pressable>
+
+      <Modal
+        visible={themeOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setThemeOpen(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setThemeOpen(false)}>
           <Pressable
-            key={h}
-            onPress={() => setHue(h)}
-            style={[
-              styles.swatch,
-              {
-                backgroundColor:
-                  h === NEUTRAL_HUE ? 'hsl(0, 0%, 55%)' : `hsl(${h}, 85%, 55%)`,
-                borderColor: hue === h ? palette.text : 'transparent',
-              },
-            ]}
+            style={[styles.sheet, { backgroundColor: palette.surface }]}
+            onPress={(e) => e.stopPropagation()}
           >
-            {hue === h ? (
-              <Ionicons name="checkmark" size={20} color="#fff" />
-            ) : null}
+            <View style={styles.sheetHeader}>
+              <Text style={{ color: palette.text, fontSize: 18, fontWeight: '800' }}>
+                {t('theme')}
+              </Text>
+              <Pressable onPress={() => setThemeOpen(false)}>
+                <Ionicons name="close" size={24} color={palette.textMuted} />
+              </Pressable>
+            </View>
+            <ColorPicker
+              value={`hsl(${hue === NEUTRAL_HUE ? 0 : hue}, 100%, 50%)`}
+              onCompleteJS={(c) => setHue(hexToHue(c.hex))}
+              style={styles.wheelWrap}
+            >
+              <HueCircular
+                thumbSize={28}
+                style={styles.wheel}
+                containerStyle={{ backgroundColor: palette.surface }}
+              />
+            </ColorPicker>
           </Pressable>
-        ))}
-      </View>
+        </Pressable>
+      </Modal>
 
       <Text style={[styles.section, { color: palette.textMuted }]}>{t('language')}</Text>
       <Dropdown<Lang>
@@ -232,15 +244,6 @@ const styles = StyleSheet.create({
   section: { fontSize: 14, fontWeight: '700', marginTop: 22, marginBottom: 10 },
   wheelWrap: { alignItems: 'center', marginBottom: 14 },
   wheel: { width: 230, height: 230 },
-  swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  swatch: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   dataBtn: {
     flexDirection: 'row',
     alignItems: 'center',
