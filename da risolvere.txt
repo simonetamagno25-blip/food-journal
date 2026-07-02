@@ -1,0 +1,3 @@
+1) dove andiamo non deve prendere i voti bassi al massimo dal 6
+2) per i voti cambiamo metti uno slider con 20 punti 
+3) metti che quando inserisci un ristorante metti già il piatto e caso mai se uno lo vuole mettere un altro perché è andato di nuovo lasci il bottone che già c'è

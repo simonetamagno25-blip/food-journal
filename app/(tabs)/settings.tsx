@@ -48,6 +48,7 @@ import { Lang, LANGUAGES } from '../../src/i18n/strings';
 import { latestAutoBackup } from '../../src/repositories/autoBackup';
 import { loadBackup, restoreBackup } from '../../src/repositories/backup';
 import { useTheme } from '../../src/theme/ThemeContext';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import ColorPicker, { HueCircular } from 'reanimated-color-picker';
 import { hexToHue, NEUTRAL_HUE, ThemeMode } from '../../src/theme/themes';
 import { Button, Dropdown, Segmented } from '../../src/ui/Controls';
@@ -215,32 +216,37 @@ export default function Settings() {
         animationType="slide"
         onRequestClose={() => setThemeOpen(false)}
       >
-        <Pressable style={styles.backdrop} onPress={() => setThemeOpen(false)}>
-          <Pressable
-            style={[styles.sheet, { backgroundColor: palette.surface }]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View style={styles.sheetHeader}>
-              <Text style={{ color: palette.text, fontSize: 18, fontWeight: '800' }}>
-                {t('theme')}
-              </Text>
-              <Pressable onPress={() => setThemeOpen(false)}>
-                <Ionicons name="close" size={24} color={palette.textMuted} />
-              </Pressable>
-            </View>
-            <ColorPicker
-              value={`hsl(${hue === NEUTRAL_HUE ? 0 : hue}, 100%, 50%)`}
-              onCompleteJS={(c) => setHue(hexToHue(c.hex))}
-              style={styles.wheelWrap}
+        {/* Android Modals live in their own native window: gesture-handler
+            needs a root view INSIDE the modal or the wheel's pan is ignored. */}
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <Pressable style={styles.backdrop} onPress={() => setThemeOpen(false)}>
+            <Pressable
+              style={[styles.sheet, { backgroundColor: palette.surface }]}
+              onPress={(e) => e.stopPropagation()}
             >
-              <HueCircular
-                thumbSize={28}
-                style={styles.wheel}
-                containerStyle={{ backgroundColor: palette.surface }}
-              />
-            </ColorPicker>
+              <View style={styles.sheetHeader}>
+                <Text style={{ color: palette.text, fontSize: 18, fontWeight: '800' }}>
+                  {t('theme')}
+                </Text>
+                <Pressable onPress={() => setThemeOpen(false)}>
+                  <Ionicons name="close" size={24} color={palette.textMuted} />
+                </Pressable>
+              </View>
+              <ColorPicker
+                value={`hsl(${hue === NEUTRAL_HUE ? 0 : hue}, 100%, 50%)`}
+                onChangeJS={(c) => setHue(hexToHue(c.hex))}
+                onCompleteJS={(c) => setHue(hexToHue(c.hex))}
+                style={styles.wheelWrap}
+              >
+                <HueCircular
+                  thumbSize={28}
+                  style={styles.wheel}
+                  containerStyle={{ backgroundColor: palette.surface }}
+                />
+              </ColorPicker>
+            </Pressable>
           </Pressable>
-        </Pressable>
+        </GestureHandlerRootView>
       </Modal>
 
       <Text style={[styles.section, { color: palette.textMuted }]}>{t('language')}</Text>
