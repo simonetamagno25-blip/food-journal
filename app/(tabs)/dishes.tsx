@@ -25,6 +25,7 @@ export default function DishesScreen() {
   const router = useRouter();
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [placeNames, setPlaceNames] = useState<Record<number, string>>({});
+  const [placeCurrency, setPlaceCurrency] = useState<Record<number, string>>({});
   const [photos, setPhotos] = useState<Record<number, string>>({});
 
   useFocusEffect(
@@ -36,13 +37,18 @@ export default function DishesScreen() {
           listMedia({ kind: 'dish_photo' }),
         ]);
         const names: Record<number, string> = {};
-        for (const p of places) names[p.id] = p.name;
+        const curr: Record<number, string> = {};
+        for (const p of places) {
+          names[p.id] = p.name;
+          if (p.currency) curr[p.id] = p.currency;
+        }
         const ph: Record<number, string> = {};
         for (const m of media) {
           if (m.dishId != null && ph[m.dishId] == null) ph[m.dishId] = m.path;
         }
         setDishes(d);
         setPlaceNames(names);
+        setPlaceCurrency(curr);
         setPhotos(ph);
       })();
     }, [])
@@ -78,7 +84,9 @@ export default function DishesScreen() {
                 </Text>
                 <Text style={{ color: palette.textMuted, marginTop: 2 }}>
                   {placeNames[item.placeId] ?? ''}
-                  {item.price != null ? ` · ${currency} ${item.price.toFixed(2)}` : ''}
+                  {item.price != null
+                    ? ` · ${placeCurrency[item.placeId] ?? currency} ${item.price.toFixed(2)}`
+                    : ''}
                 </Text>
               </View>
               <RatingBadge value={item.rating} />

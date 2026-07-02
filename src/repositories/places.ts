@@ -12,6 +12,7 @@ type PlaceRow = {
   to_try: number;
   favorite: number;
   blacklisted: number;
+  currency: string | null;
 };
 
 function mapPlace(r: PlaceRow): Place {
@@ -26,22 +27,24 @@ function mapPlace(r: PlaceRow): Place {
     toTry: r.to_try === 1,
     favorite: r.favorite === 1,
     blacklisted: r.blacklisted === 1,
+    currency: r.currency ?? null,
   };
 }
 
 export async function createPlace(
-  input: Omit<Place, 'id' | 'createdAt' | 'blacklisted'> & {
+  input: Omit<Place, 'id' | 'createdAt' | 'blacklisted' | 'currency'> & {
     blacklisted?: boolean;
+    currency?: string | null;
   }
 ): Promise<number> {
   const db = getDb();
   const createdAt = new Date().toISOString();
   const res = await db.runAsync(
-    `INSERT INTO places (name, category, address, city, notes, created_at, to_try, favorite, blacklisted)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO places (name, category, address, city, notes, created_at, to_try, favorite, blacklisted, currency)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [input.name, input.category, input.address, input.city, input.notes,
      createdAt, input.toTry ? 1 : 0, input.favorite ? 1 : 0,
-     input.blacklisted ? 1 : 0]
+     input.blacklisted ? 1 : 0, input.currency ?? null]
   );
   return res.lastInsertRowId;
 }
@@ -49,7 +52,7 @@ export async function createPlace(
 export async function getPlace(id: number): Promise<Place | null> {
   const db = getDb();
   const row = await db.getFirstAsync<PlaceRow>(
-    `SELECT id, name, category, address, city, notes, created_at, to_try, favorite, blacklisted
+    `SELECT id, name, category, address, city, notes, created_at, to_try, favorite, blacklisted, currency
      FROM places WHERE id = ?`,
     [id]
   );
@@ -72,6 +75,7 @@ export async function updatePlace(
     toTry: 'to_try',
     favorite: 'favorite',
     blacklisted: 'blacklisted',
+    currency: 'currency',
   };
   for (const [key, col] of Object.entries(map)) {
     if (key in input) {
@@ -202,7 +206,7 @@ export async function listPlaces(
 
   const sql = `
     SELECT p.id, p.name, p.category, p.address, p.city, p.notes, p.created_at,
-           p.to_try, p.favorite, p.blacklisted,
+           p.to_try, p.favorite, p.blacklisted, p.currency,
            AVG(v.rating) AS avgRating, COUNT(v.id) AS visitCount,
            AVG(v.spend) AS avgSpend, SUM(v.spend) AS totalSpend
     FROM places p

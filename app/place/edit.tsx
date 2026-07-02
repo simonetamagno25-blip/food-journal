@@ -29,7 +29,8 @@ import {
 } from '../../src/repositories/places';
 import { addVisit } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
-import { Button, Field, Segmented } from '../../src/ui/Controls';
+import { CURRENCIES, Currency } from '../../src/prefs/prefs';
+import { Button, Dropdown, Field, Segmented } from '../../src/ui/Controls';
 import { DateField } from '../../src/ui/DateField';
 import { RatingSlider } from '../../src/ui/RatingSlider';
 
@@ -54,6 +55,8 @@ export default function PlaceEdit() {
   const [notes, setNotes] = useState('');
   const [tagsText, setTagsText] = useState('');
   const [toTry, setToTry] = useState(false);
+  // Per-place currency; defaults to the app-wide currency (null = follow it).
+  const [placeCurrency, setPlaceCurrency] = useState<Currency>(currency);
   // First-visit fields (create mode only)
   const [rating, setRating] = useState<number>(8);
   const [date, setDate] = useState(localYMD(new Date()));
@@ -82,6 +85,7 @@ export default function PlaceEdit() {
       setNotes(p.notes ?? '');
       setTagsText((await getPlaceTags(id)).join(', '));
       setToTry(p.toTry);
+      setPlaceCurrency((p.currency as Currency) ?? currency);
       const existing = await listMedia({ placeId: id });
       setMedia(
         existing
@@ -124,6 +128,9 @@ export default function PlaceEdit() {
       address: address.trim() || null,
       city: normalizeCity(city),
       notes: notes.trim() || null,
+      // Store null when it matches the app-wide currency, so the place keeps
+      // following the Settings currency; store a symbol only when it differs.
+      currency: placeCurrency === currency ? null : placeCurrency,
     };
 
     let placeId: number;
@@ -214,6 +221,15 @@ export default function PlaceEdit() {
       <Field label={t('address')} value={address} onChangeText={setAddress} />
       <Field label={t('city')} value={city} onChangeText={setCity} />
 
+      <Dropdown<Currency>
+        label={t('currency')}
+        value={placeCurrency}
+        options={CURRENCIES as unknown as Currency[]}
+        labelOf={(c) => c}
+        onChange={setPlaceCurrency}
+      />
+      <View style={{ height: 14 }} />
+
       <View style={styles.switchRow}>
         <Text style={[styles.label, { color: palette.textMuted }]}>
           {t('toTry')}
@@ -241,7 +257,7 @@ export default function PlaceEdit() {
             value={pricePaid}
             onChangeText={setPricePaid}
             keyboardType="numeric"
-            placeholder={currency}
+            placeholder={placeCurrency}
           />
 
           <Text style={[styles.label, { color: palette.textMuted }]}>
@@ -259,7 +275,7 @@ export default function PlaceEdit() {
                 value={dishPrice}
                 onChangeText={setDishPrice}
                 keyboardType="numeric"
-                placeholder={currency}
+                placeholder={placeCurrency}
               />
               <Text style={[styles.subLabel, { color: palette.textMuted }]}>
                 {t('rating')}

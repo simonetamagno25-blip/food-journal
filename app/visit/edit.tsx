@@ -1,11 +1,12 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { localYMD } from '../../src/domain/dates';
 import { extractReceiptTotal } from '../../src/domain/receipt';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { usePrefs } from '../../src/prefs/PrefsContext';
 import { pickReceiptImage, recognizeTextFromImage } from '../../src/media/ocr';
+import { getPlace } from '../../src/repositories/places';
 import { addVisit } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Button, Field } from '../../src/ui/Controls';
@@ -25,6 +26,13 @@ export default function VisitEdit() {
   const [rating, setRating] = useState<number>(8);
   const [spend, setSpend] = useState('');
   const [notes, setNotes] = useState('');
+  const [placeCurrency, setPlaceCurrency] = useState<string>(currency);
+
+  useEffect(() => {
+    getPlace(placeId).then((p) => {
+      if (p?.currency) setPlaceCurrency(p.currency);
+    });
+  }, [placeId]);
 
   const scanReceipt = async () => {
     const uri = await pickReceiptImage();
@@ -72,7 +80,7 @@ export default function VisitEdit() {
         value={spend}
         onChangeText={setSpend}
         keyboardType="numeric"
-        placeholder={currency}
+        placeholder={placeCurrency}
       />
       <Button title={`🧾 ${t('readReceipt')}`} variant="ghost" onPress={scanReceipt} />
       <View style={{ height: 14 }} />

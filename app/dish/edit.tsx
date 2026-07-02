@@ -22,6 +22,7 @@ import {
   deleteMedia,
   listMedia,
 } from '../../src/repositories/media';
+import { getPlace } from '../../src/repositories/places';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Button, Field } from '../../src/ui/Controls';
 import { RatingSlider } from '../../src/ui/RatingSlider';
@@ -40,7 +41,14 @@ export default function DishEdit() {
   const [rating, setRating] = useState<number>(8);
   const [notes, setNotes] = useState('');
   const [photo, setPhoto] = useState<{ path: string; mediaId?: number } | null>(null);
+  const [placeCurrency, setPlaceCurrency] = useState<string>(currency);
   const [error, setError] = useState<string | undefined>();
+
+  useEffect(() => {
+    getPlace(placeId).then((p) => {
+      if (p?.currency) setPlaceCurrency(p.currency);
+    });
+  }, [placeId]);
 
   useEffect(() => {
     if (id == null) return;
@@ -112,7 +120,7 @@ export default function DishEdit() {
         value={price}
         onChangeText={setPrice}
         keyboardType="numeric"
-        placeholder={currency}
+        placeholder={placeCurrency}
       />
 
       <Text style={[styles.label, { color: palette.textMuted }]}>{t('rating')}</Text>

@@ -170,6 +170,17 @@ test('listPlaces sorts alphabetically and by rating', async () => {
   expect(byRating.map((p) => p.name)).toEqual(['Gamma', 'alfa', 'Beta']);
 });
 
+test('currency is stored, defaults to null, and is updatable', async () => {
+  const withCur = await createPlace({ ...base, name: 'Londra', currency: '£' });
+  const noCur = await createPlace({ ...base, name: 'Roma' });
+  expect((await getPlace(withCur))?.currency).toBe('£');
+  expect((await getPlace(noCur))?.currency).toBeNull();
+  const listed = await listPlaces();
+  expect(listed.find((p) => p.name === 'Londra')?.currency).toBe('£');
+  await updatePlace(noCur, { currency: '$' });
+  expect((await getPlace(noCur))?.currency).toBe('$');
+});
+
 test('update and delete', async () => {
   const id = await createPlace({
     name: 'X',

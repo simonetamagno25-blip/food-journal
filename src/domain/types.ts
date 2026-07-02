@@ -13,6 +13,8 @@ export interface Place {
   toTry: boolean;
   favorite: boolean;
   blacklisted: boolean;
+  /** Per-place currency symbol; null means "use the app-wide currency". */
+  currency: string | null;
 }
 
 export interface Visit {

@@ -15,7 +15,7 @@ export function __setDbForTests(d: SQLite.SQLiteDatabase): void {
   db = d;
 }
 
-export const LATEST_DB_VERSION = 2;
+export const LATEST_DB_VERSION = 3;
 
 /** MIGRATIONS[n] upgrades a database from version n to n+1. */
 const MIGRATIONS: string[][] = [
@@ -32,6 +32,7 @@ const MIGRATIONS: string[][] = [
        FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
      );`,
   ],
+  ['ALTER TABLE places ADD COLUMN currency TEXT;'],
 ];
 
 export async function initDatabase(): Promise<void> {

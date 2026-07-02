@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS places (
   created_at TEXT NOT NULL,
   to_try INTEGER NOT NULL DEFAULT 0,
   favorite INTEGER NOT NULL DEFAULT 0,
-  blacklisted INTEGER NOT NULL DEFAULT 0
+  blacklisted INTEGER NOT NULL DEFAULT 0,
+  currency TEXT
 );
 CREATE TABLE IF NOT EXISTS place_tags (
   place_id INTEGER NOT NULL,

@@ -264,7 +264,7 @@ export default function PlaceDetail() {
               ) : null}
               {v.spend != null ? (
                 <Text style={{ color: palette.textMuted, marginTop: 2 }}>
-                  {currency} {v.spend.toFixed(2)}
+                  {place?.currency ?? currency} {v.spend.toFixed(2)}
                 </Text>
               ) : null}
             </View>
@@ -289,7 +289,7 @@ export default function PlaceDetail() {
                 <Text style={{ color: palette.text, fontWeight: '700' }}>{d.name}</Text>
                 {d.price != null ? (
                   <Text style={{ color: palette.textMuted, marginTop: 2 }}>
-                    {currency} {d.price.toFixed(2)}
+                    {place?.currency ?? currency} {d.price.toFixed(2)}
                   </Text>
                 ) : null}
               </View>
