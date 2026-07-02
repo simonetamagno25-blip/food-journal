@@ -26,6 +26,24 @@ test('average rating across visits', async () => {
   expect((await listVisits(p))[0].date).toBe('2026-02-01');
 });
 
+test('a visit rated below 6 auto-blacklists the place', async () => {
+  const id = await createPlace({
+    name: 'Deluso', category: 'Ristorante', address: null, city: null, notes: null,
+    toTry: false, favorite: false,
+  });
+  await addVisit({ placeId: id, date: '2026-07-02', rating: 5.5, spend: null, notes: null });
+  expect((await getPlace(id))?.blacklisted).toBe(true);
+});
+
+test('a visit rated 6 or above does not blacklist the place', async () => {
+  const id = await createPlace({
+    name: 'Ok', category: 'Ristorante', address: null, city: null, notes: null,
+    toTry: false, favorite: false,
+  });
+  await addVisit({ placeId: id, date: '2026-07-02', rating: 6, spend: null, notes: null });
+  expect((await getPlace(id))?.blacklisted).toBe(false);
+});
+
 test('adding a visit clears the toTry flag', async () => {
   const id = await createPlace({
     name: 'Nuovo', category: 'Pizzeria', address: null, city: null, notes: null,

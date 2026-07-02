@@ -29,6 +29,10 @@ export async function addVisit(v: Omit<Visit, 'id'>): Promise<number> {
   );
   // A visited place is no longer "to try".
   await db.runAsync(`UPDATE places SET to_try = 0 WHERE id = ?`, [v.placeId]);
+  // A rating below 6 means "mai più": auto-blacklist the place.
+  if (v.rating < 6) {
+    await db.runAsync(`UPDATE places SET blacklisted = 1 WHERE id = ?`, [v.placeId]);
+  }
   return res.lastInsertRowId;
 }
 

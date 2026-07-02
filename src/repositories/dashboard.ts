@@ -1,15 +1,10 @@
 import { getDb } from '../db/database';
+import { localYMD } from '../domain/dates';
 import { Dish, PlaceWithRating } from '../domain/types';
 
-export type Period = 'all' | 'day' | 'week' | 'month' | 'year';
+export { localYMD };
 
-/** YYYY-MM-DD in the device's local timezone (visit dates are local dates). */
-export function localYMD(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
+export type Period = 'all' | 'day' | 'week' | 'month' | 'year';
 
 /** Inclusive lower-bound date (YYYY-MM-DD) for a period, or null for "all". */
 export function periodThreshold(period: Period, now = new Date()): string | null {

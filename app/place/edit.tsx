@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { addCategory, getCategories } from '../../src/domain/categories';
 import { normalizeCity } from '../../src/domain/city';
+import { localYMD } from '../../src/domain/dates';
 import { Category, Media, MediaKind } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { usePrefs } from '../../src/prefs/PrefsContext';
@@ -29,6 +30,7 @@ import {
 import { addVisit } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Button, Field, Segmented } from '../../src/ui/Controls';
+import { DateField } from '../../src/ui/DateField';
 import { RatingSlider } from '../../src/ui/RatingSlider';
 
 type PendingMedia = { kind: MediaKind; path: string; existingId?: number };
@@ -54,7 +56,7 @@ export default function PlaceEdit() {
   const [toTry, setToTry] = useState(false);
   // First-visit fields (create mode only)
   const [rating, setRating] = useState<number>(8);
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(localYMD(new Date()));
   const [pricePaid, setPricePaid] = useState('');
   // Optional first dish (create mode only)
   const [dishName, setDishName] = useState('');
@@ -134,7 +136,7 @@ export default function PlaceEdit() {
           : null;
         const visitId = await addVisit({
           placeId,
-          date: date.trim() || new Date().toISOString().slice(0, 10),
+          date: date.trim() || localYMD(new Date()),
           rating,
           spend: spendNum != null && !isNaN(spendNum) ? spendNum : null,
           notes: null,
@@ -233,12 +235,7 @@ export default function PlaceEdit() {
           </Text>
           <RatingSlider value={rating} onChange={setRating} />
           <View style={{ height: 12 }} />
-          <Field
-            label={t('date')}
-            value={date}
-            onChangeText={setDate}
-            placeholder="YYYY-MM-DD"
-          />
+          <DateField label={t('date')} value={date} onChange={setDate} />
           <Field
             label={t('pricePaid')}
             value={pricePaid}

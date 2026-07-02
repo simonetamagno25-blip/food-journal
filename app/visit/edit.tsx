@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { localYMD } from '../../src/domain/dates';
 import { extractReceiptTotal } from '../../src/domain/receipt';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { usePrefs } from '../../src/prefs/PrefsContext';
@@ -8,6 +9,7 @@ import { pickReceiptImage, recognizeTextFromImage } from '../../src/media/ocr';
 import { addVisit } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Button, Field } from '../../src/ui/Controls';
+import { DateField } from '../../src/ui/DateField';
 import { RatingSlider } from '../../src/ui/RatingSlider';
 
 export default function VisitEdit() {
@@ -18,7 +20,7 @@ export default function VisitEdit() {
   const params = useLocalSearchParams<{ placeId: string }>();
   const placeId = Number(params.placeId);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localYMD(new Date());
   const [date, setDate] = useState(today);
   const [rating, setRating] = useState<number>(8);
   const [spend, setSpend] = useState('');
@@ -59,7 +61,7 @@ export default function VisitEdit() {
     >
       <Stack.Screen options={{ title: t('addVisit') }} />
 
-      <Field label={t('date')} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
+      <DateField label={t('date')} value={date} onChange={setDate} />
 
       <Text style={[styles.label, { color: palette.textMuted }]}>{t('rating')}</Text>
       <RatingSlider value={rating} onChange={setRating} />
