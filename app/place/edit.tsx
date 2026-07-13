@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -13,10 +14,12 @@ import {
 import { addCategory, getCategories } from '../../src/domain/categories';
 import { normalizeCity } from '../../src/domain/city';
 import { localYMD } from '../../src/domain/dates';
-import { Category, Media, MediaKind } from '../../src/domain/types';
+import { extractReceiptTotal } from '../../src/domain/receipt';
+import { Category, Media, MediaKind, VisitKind, VISIT_KINDS } from '../../src/domain/types';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { usePrefs } from '../../src/prefs/PrefsContext';
 import { deleteMediaFile } from '../../src/media/files';
+import { pickReceiptImage, recognizeTextFromImage } from '../../src/media/ocr';
 import { pickImage, pickPdf } from '../../src/media/pickers';
 import { addDish } from '../../src/repositories/dishes';
 import { addMedia, deleteMedia, listMedia } from '../../src/repositories/media';
@@ -27,7 +30,7 @@ import {
   setPlaceTags,
   updatePlace,
 } from '../../src/repositories/places';
-import { addVisit } from '../../src/repositories/visits';
+import { addVisit, listVisits } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { CURRENCIES, Currency } from '../../src/prefs/prefs';
 import { Button, Dropdown, Field, Segmented } from '../../src/ui/Controls';
@@ -59,6 +62,7 @@ export default function PlaceEdit() {
   const [placeCurrency, setPlaceCurrency] = useState<Currency>(currency);
   // First-visit fields (create mode only)
   const [rating, setRating] = useState<number>(8);
+  const [visitKind, setVisitKind] = useState<VisitKind>('dinein');
   const [date, setDate] = useState(localYMD(new Date()));
   const [pricePaid, setPricePaid] = useState('');
   // Optional first dish (create mode only)
@@ -68,6 +72,14 @@ export default function PlaceEdit() {
   const [media, setMedia] = useState<PendingMedia[]>([]);
   const [removedIds, setRemovedIds] = useState<number[]>([]);
   const [error, setError] = useState<string | undefined>();
+  // How many visits the place already has (0 for a new place). When 0 and the
+  // place is not "to try", we let the user record its first visit + rating.
+  const [visitCount, setVisitCount] = useState(0);
+
+  // First-visit fields (rating, type, price, first dish) show whenever the
+  // place is marked as visited but has none recorded yet — on create, and also
+  // when editing a place that was "to try" and is now being un-flagged.
+  const showFirstVisit = !toTry && visitCount === 0;
 
   useEffect(() => {
     getCategories().then(setCategories);
@@ -86,6 +98,7 @@ export default function PlaceEdit() {
       setTagsText((await getPlaceTags(id)).join(', '));
       setToTry(p.toTry);
       setPlaceCurrency((p.currency as Currency) ?? currency);
+      setVisitCount((await listVisits(id)).length);
       const existing = await listMedia({ placeId: id });
       setMedia(
         existing
@@ -108,6 +121,22 @@ export default function PlaceEdit() {
   const addPhoto = async (kind: MediaKind) => {
     const path = kind === 'menu_pdf' ? await pickPdf() : await pickImage();
     if (path) setMedia((m) => [...m, { kind, path }]);
+  };
+
+  const scanReceipt = async () => {
+    const uri = await pickReceiptImage();
+    if (!uri) return;
+    const text = await recognizeTextFromImage(uri);
+    if (text == null) {
+      Alert.alert(t('readReceipt'), t('receiptUnavailable'));
+      return;
+    }
+    const total = extractReceiptTotal(text);
+    if (total == null) {
+      Alert.alert(t('readReceipt'), t('receiptNoTotal'));
+      return;
+    }
+    setPricePaid(String(total));
   };
 
   const removeMedia = (idx: number) => {
@@ -136,35 +165,39 @@ export default function PlaceEdit() {
     let placeId: number;
     if (isNew) {
       placeId = await createPlace({ ...input, toTry, favorite: false });
-      // A "to try" place has not been visited yet: no first visit to record.
-      if (!toTry) {
-        const spendNum = pricePaid.trim()
-          ? Number(pricePaid.replace(',', '.'))
-          : null;
-        const visitId = await addVisit({
-          placeId,
-          date: date.trim() || localYMD(new Date()),
-          rating,
-          spend: spendNum != null && !isNaN(spendNum) ? spendNum : null,
-          notes: null,
-        });
-        if (dishName.trim()) {
-          const priceNum = dishPrice.trim()
-            ? Number(dishPrice.replace(',', '.'))
-            : null;
-          await addDish({
-            placeId,
-            visitId,
-            name: dishName.trim(),
-            price: priceNum != null && !isNaN(priceNum) ? priceNum : null,
-            rating: dishRating,
-            notes: null,
-          });
-        }
-      }
     } else {
       placeId = id!;
       await updatePlace(id!, { ...input, toTry });
+    }
+
+    // Record the first visit + optional first dish when the place is marked as
+    // visited but has none yet. Covers both create and un-flagging a place that
+    // was previously "to try" during edit. A "to try" place records nothing.
+    if (showFirstVisit) {
+      const spendNum = pricePaid.trim()
+        ? Number(pricePaid.replace(',', '.'))
+        : null;
+      const visitId = await addVisit({
+        placeId,
+        date: date.trim() || localYMD(new Date()),
+        rating,
+        spend: spendNum != null && !isNaN(spendNum) ? spendNum : null,
+        notes: null,
+        kind: visitKind,
+      });
+      if (dishName.trim()) {
+        const priceNum = dishPrice.trim()
+          ? Number(dishPrice.replace(',', '.'))
+          : null;
+        await addDish({
+          placeId,
+          visitId,
+          name: dishName.trim(),
+          price: priceNum != null && !isNaN(priceNum) ? priceNum : null,
+          rating: dishRating,
+          notes: null,
+        });
+      }
     }
     await setPlaceTags(placeId, tagsText.split(','));
 
@@ -241,13 +274,20 @@ export default function PlaceEdit() {
         />
       </View>
 
-      {isNew && !toTry && (
+      {showFirstVisit && (
         <>
           <Text style={[styles.label, { color: palette.textMuted }]}>
-            {t('firstVisit')}
+            {t('visitType')}
           </Text>
+          <Segmented<VisitKind>
+            options={VISIT_KINDS}
+            value={visitKind}
+            onChange={setVisitKind}
+            labelOf={(k) => t(k)}
+          />
+          <View style={{ height: 12 }} />
           <Text style={[styles.subLabel, { color: palette.textMuted }]}>
-            {t('rating')}
+            {t('placeRating')}
           </Text>
           <RatingSlider value={rating} onChange={setRating} />
           <View style={{ height: 12 }} />
@@ -259,6 +299,15 @@ export default function PlaceEdit() {
             keyboardType="numeric"
             placeholder={placeCurrency}
           />
+          <Text style={[styles.hint, { color: palette.textMuted }]}>
+            {t('totalPriceHint')}
+          </Text>
+          <Button
+            title={`🧾 ${t('readReceipt')}`}
+            variant="ghost"
+            onPress={scanReceipt}
+          />
+          <View style={{ height: 8 }} />
 
           <Text style={[styles.label, { color: palette.textMuted }]}>
             {t('firstDish')}
@@ -271,7 +320,7 @@ export default function PlaceEdit() {
           {dishName.trim() ? (
             <>
               <Field
-                label={t('price')}
+                label={t('dishPrice')}
                 value={dishPrice}
                 onChangeText={setDishPrice}
                 keyboardType="numeric"
@@ -336,6 +385,7 @@ const styles = StyleSheet.create({
   content: { padding: 16 },
   label: { fontSize: 13, fontWeight: '700', marginBottom: 6, marginTop: 4 },
   subLabel: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
+  hint: { fontSize: 11, marginTop: -4, marginBottom: 6 },
   addCatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8 },
   switchRow: {
     flexDirection: 'row',

@@ -17,6 +17,12 @@ export interface Place {
   currency: string | null;
 }
 
+/** How the meal was had: eaten in, delivered, or picked up. */
+export type VisitKind = 'dinein' | 'delivery' | 'takeaway';
+
+/** Selectable visit types, in display order. Maps to i18n keys of the same name. */
+export const VISIT_KINDS: VisitKind[] = ['dinein', 'delivery', 'takeaway'];
+
 export interface Visit {
   id: number;
   placeId: number;
@@ -24,6 +30,8 @@ export interface Visit {
   rating: number;
   spend: number | null;
   notes: string | null;
+  /** Defaults to 'dinein' for older visits that predate this field. */
+  kind?: VisitKind;
 }
 
 export interface Dish {

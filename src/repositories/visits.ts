@@ -1,5 +1,5 @@
 import { getDb } from '../db/database';
-import { Visit } from '../domain/types';
+import { Visit, VisitKind } from '../domain/types';
 
 type VisitRow = {
   id: number;
@@ -8,6 +8,7 @@ type VisitRow = {
   rating: number;
   spend: number | null;
   notes: string | null;
+  kind: string | null;
 };
 
 function mapVisit(r: VisitRow): Visit {
@@ -18,14 +19,15 @@ function mapVisit(r: VisitRow): Visit {
     rating: r.rating,
     spend: r.spend,
     notes: r.notes,
+    kind: (r.kind as VisitKind) ?? 'dinein',
   };
 }
 
 export async function addVisit(v: Omit<Visit, 'id'>): Promise<number> {
   const db = getDb();
   const res = await db.runAsync(
-    `INSERT INTO visits (place_id, date, rating, spend, notes) VALUES (?, ?, ?, ?, ?)`,
-    [v.placeId, v.date, v.rating, v.spend, v.notes]
+    `INSERT INTO visits (place_id, date, rating, spend, notes, kind) VALUES (?, ?, ?, ?, ?, ?)`,
+    [v.placeId, v.date, v.rating, v.spend, v.notes, v.kind ?? 'dinein']
   );
   // A visited place is no longer "to try".
   await db.runAsync(`UPDATE places SET to_try = 0 WHERE id = ?`, [v.placeId]);
@@ -34,6 +36,37 @@ export async function addVisit(v: Omit<Visit, 'id'>): Promise<number> {
     await db.runAsync(`UPDATE places SET blacklisted = 1 WHERE id = ?`, [v.placeId]);
   }
   return res.lastInsertRowId;
+}
+
+export async function getVisit(id: number): Promise<Visit | null> {
+  const db = getDb();
+  const row = await db.getFirstAsync<VisitRow>(
+    `SELECT * FROM visits WHERE id = ?`,
+    [id]
+  );
+  return row ? mapVisit(row) : null;
+}
+
+export async function updateVisit(
+  id: number,
+  v: Pick<Visit, 'date' | 'rating' | 'spend' | 'notes' | 'kind'>
+): Promise<void> {
+  const db = getDb();
+  await db.runAsync(
+    `UPDATE visits SET date = ?, rating = ?, spend = ?, notes = ?, kind = ? WHERE id = ?`,
+    [v.date, v.rating, v.spend, v.notes, v.kind ?? 'dinein', id]
+  );
+  // Keep the auto-blacklist rule consistent with addVisit: a rating below 6
+  // marks the place "mai più".
+  const placeRow = await db.getFirstAsync<{ place_id: number }>(
+    `SELECT place_id FROM visits WHERE id = ?`,
+    [id]
+  );
+  if (placeRow && v.rating < 6) {
+    await db.runAsync(`UPDATE places SET blacklisted = 1 WHERE id = ?`, [
+      placeRow.place_id,
+    ]);
+  }
 }
 
 export async function listVisits(placeId: number): Promise<Visit[]> {

@@ -35,6 +35,7 @@ import {
 } from '../../src/repositories/visits';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Card } from '../../src/ui/Card';
+import { ImageViewer } from '../../src/ui/ImageViewer';
 import { RatingBadge } from '../../src/ui/RatingBadge';
 
 export default function PlaceDetail() {
@@ -53,6 +54,7 @@ export default function PlaceDetail() {
   const [menu, setMenu] = useState<Media[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
+  const [viewerUri, setViewerUri] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [p, a, v, d, allMedia, tagList] = await Promise.all([
@@ -205,7 +207,9 @@ export default function PlaceDetail() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {photos.map((m) => (
-                <Image key={m.id} source={{ uri: m.path }} style={styles.galleryImg} />
+                <Pressable key={m.id} onPress={() => setViewerUri(m.path)}>
+                  <Image source={{ uri: m.path }} style={styles.galleryImg} />
+                </Pressable>
               ))}
             </View>
           </ScrollView>
@@ -231,7 +235,12 @@ export default function PlaceDetail() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {menu.map((m) => (
-                <Pressable key={m.id} onPress={() => openMenu(m)}>
+                <Pressable
+                  key={m.id}
+                  onPress={() =>
+                    m.kind === 'menu_pdf' ? openMenu(m) : setViewerUri(m.path)
+                  }
+                >
                   {m.kind === 'menu_pdf' ? (
                     <View style={[styles.pdfBox, { backgroundColor: palette.surfaceAlt }]}>
                       <Ionicons name="document-text" size={28} color={palette.text} />
@@ -256,23 +265,33 @@ export default function PlaceDetail() {
         <Text style={{ color: palette.textMuted }}>{t('noVisits')}</Text>
       ) : (
         visits.map((v) => (
-          <Card key={v.id} style={styles.rowCard}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: palette.text, fontWeight: '700' }}>{v.date}</Text>
-              {v.notes ? (
-                <Text style={{ color: palette.textMuted, marginTop: 2 }}>{v.notes}</Text>
-              ) : null}
-              {v.spend != null ? (
-                <Text style={{ color: palette.textMuted, marginTop: 2 }}>
-                  {place?.currency ?? currency} {v.spend.toFixed(2)}
-                </Text>
-              ) : null}
-            </View>
-            <RatingBadge value={v.rating} />
-            <Pressable onPress={() => removeVisit(v.id)} style={{ marginLeft: 12 }}>
-              <Ionicons name="trash-outline" size={18} color={palette.danger} />
-            </Pressable>
-          </Card>
+          <Pressable
+            key={v.id}
+            onPress={() => router.push(`/visit/edit?placeId=${id}&id=${v.id}`)}
+          >
+            <Card style={styles.rowCard}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: palette.text, fontWeight: '700' }}>{v.date}</Text>
+                {v.kind && v.kind !== 'dinein' ? (
+                  <Text style={{ color: palette.primary, marginTop: 2, fontWeight: '600' }}>
+                    {t(v.kind)}
+                  </Text>
+                ) : null}
+                {v.notes ? (
+                  <Text style={{ color: palette.textMuted, marginTop: 2 }}>{v.notes}</Text>
+                ) : null}
+                {v.spend != null ? (
+                  <Text style={{ color: palette.textMuted, marginTop: 2 }}>
+                    {place?.currency ?? currency} {v.spend.toFixed(2)}
+                  </Text>
+                ) : null}
+              </View>
+              <RatingBadge value={v.rating} />
+              <Pressable onPress={() => removeVisit(v.id)} style={{ marginLeft: 12 }} hitSlop={8}>
+                <Ionicons name="trash-outline" size={18} color={palette.danger} />
+              </Pressable>
+            </Card>
+          </Pressable>
         ))
       )}
 
@@ -330,6 +349,12 @@ export default function PlaceDetail() {
         dishes={dishes}
         tags={tags}
         coverUri={photos[0]?.path}
+      />
+
+      <ImageViewer
+        uri={viewerUri}
+        visible={viewerUri != null}
+        onClose={() => setViewerUri(null)}
       />
     </ScrollView>
   );

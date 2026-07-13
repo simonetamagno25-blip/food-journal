@@ -116,7 +116,7 @@ export default function DishEdit() {
         error={error}
       />
       <Field
-        label={t('price')}
+        label={t('dishPrice')}
         value={price}
         onChangeText={setPrice}
         keyboardType="numeric"

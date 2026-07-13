@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS visits (
   rating INTEGER NOT NULL,
   spend REAL,
   notes TEXT,
+  kind TEXT,
   FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS dishes (

@@ -32,6 +32,7 @@ export async function loadBackup(): Promise<Backup> {
     rating: r.rating,
     spend: r.spend,
     notes: r.notes,
+    kind: r.kind ?? 'dinein',
   }));
   const dishes: Dish[] = dishRows.map((r) => ({
     id: r.id,
@@ -88,9 +89,9 @@ export async function restoreBackup(b: Backup): Promise<void> {
   }
   for (const v of b.visits) {
     await db.runAsync(
-      `INSERT INTO visits (id, place_id, date, rating, spend, notes)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [v.id, v.placeId, v.date, v.rating, v.spend, v.notes]
+      `INSERT INTO visits (id, place_id, date, rating, spend, notes, kind)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [v.id, v.placeId, v.date, v.rating, v.spend, v.notes, v.kind ?? 'dinein']
     );
   }
   for (const d of b.dishes) {
