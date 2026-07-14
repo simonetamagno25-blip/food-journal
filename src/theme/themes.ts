@@ -1,16 +1,73 @@
 export interface Palette {
   bg: string;
+  /** Base card/panel surface. */
   surface: string;
+  /** A second neutral layer for inputs, chips, insets. */
   surfaceAlt: string;
+  /** Slightly raised surface for elevated cards (reads above `surface`). */
+  elevated: string;
   text: string;
   textMuted: string;
   primary: string;
+  /** Foreground on `primary`, auto-chosen for contrast (white or near-black). */
   primaryText: string;
+  /** Low-intensity accent wash for soft chips / selected backgrounds. */
+  primarySoft: string;
   border: string;
+  /** A dimmer hairline for internal dividers. */
+  divider: string;
   danger: string;
+  success: string;
+  warning: string;
+  info: string;
+  /** Shadow color for elevation() presets. */
+  shadow: string;
+  /** Scrim for modals / image backdrops. */
+  overlay: string;
 }
 
 export type ThemeMode = 'dark' | 'light';
+
+/** HSL (h 0-360, s/l 0-100) → sRGB 0-255. */
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  const sn = s / 100;
+  const ln = l / 100;
+  const c = (1 - Math.abs(2 * ln - 1)) * sn;
+  const hp = h / 60;
+  const x = c * (1 - Math.abs((hp % 2) - 1));
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hp >= 0 && hp < 1) [r, g, b] = [c, x, 0];
+  else if (hp < 2) [r, g, b] = [x, c, 0];
+  else if (hp < 3) [r, g, b] = [0, c, x];
+  else if (hp < 4) [r, g, b] = [0, x, c];
+  else if (hp < 5) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  const m = ln - c / 2;
+  return [
+    Math.round((r + m) * 255),
+    Math.round((g + m) * 255),
+    Math.round((b + m) * 255),
+  ];
+}
+
+/** WCAG relative luminance (0 dark → 1 light) from sRGB. */
+function relLuminance(r: number, g: number, b: number): number {
+  const lin = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** Pick a legible foreground (near-black or white) for a given HSL fill. */
+function onColorForHsl(h: number, s: number, l: number): string {
+  const [r, g, b] = hslToRgb(h, s, l);
+  // Threshold ~0.42 keeps white on mid accents but flips to dark on bright
+  // hues (amber/lime/teal) where white would smear.
+  return relLuminance(r, g, b) > 0.42 ? '#141416' : '#FFFFFF';
+}
 
 /** Sentinel hue meaning "no tint" (gray palette). */
 export const NEUTRAL_HUE = -1;
@@ -39,28 +96,48 @@ export function buildPalette(mode: ThemeMode, hue: number): Palette {
   const hsl = (sat: number, light: number) =>
     `hsl(${h}, ${neutral ? 0 : sat}%, ${light}%)`;
   if (mode === 'dark') {
+    const pSat = neutral ? 0 : 85;
+    const pLight = neutral ? 62 : 58;
     return {
       bg: hsl(22, 8),
       surface: hsl(18, 13),
       surfaceAlt: hsl(16, 17),
+      elevated: hsl(16, 16),
       text: '#FFFFFF',
       textMuted: hsl(8, 64),
       primary: neutral ? 'hsl(0, 0%, 62%)' : hsl(85, 58),
-      primaryText: '#FFFFFF',
+      primaryText: onColorForHsl(h, pSat, pLight),
+      primarySoft: neutral ? 'hsl(0, 0%, 20%)' : hsl(38, 20),
       border: hsl(14, 23),
-      danger: '#E5484D',
+      divider: hsl(12, 18),
+      danger: '#F1656A',
+      success: '#3DD68C',
+      warning: '#E3B341',
+      info: '#5B9DEF',
+      shadow: '#000000',
+      overlay: 'rgba(0, 0, 0, 0.6)',
     };
   }
+  const pSat = neutral ? 0 : 80;
+  const pLight = neutral ? 45 : 50;
   return {
     bg: hsl(40, 97),
     surface: '#FFFFFF',
     surfaceAlt: hsl(30, 94),
+    elevated: '#FFFFFF',
     text: hsl(25, 9),
     textMuted: hsl(10, 44),
     primary: neutral ? 'hsl(0, 0%, 45%)' : hsl(80, 50),
-    primaryText: '#FFFFFF',
+    primaryText: onColorForHsl(h, pSat, pLight),
+    primarySoft: neutral ? 'hsl(0, 0%, 93%)' : hsl(70, 94),
     border: hsl(20, 88),
-    danger: '#E5484D',
+    divider: hsl(18, 92),
+    danger: '#DC3B40',
+    success: '#1A7F52',
+    warning: '#B5730B',
+    info: '#2563C9',
+    shadow: '#1A1205',
+    overlay: 'rgba(0, 0, 0, 0.45)',
   };
 }
 
@@ -104,4 +181,12 @@ export function ratingColor(value: number | null): string {
   const clamped = Math.max(1, Math.min(10, value));
   const hue = ((clamped - 1) / 9) * 120; // 0 red → 120 green
   return `hsl(${Math.round(hue)}, 65%, 45%)`;
+}
+
+/** Legible foreground for a rating badge fill (dark on bright greens/ambers). */
+export function ratingTextColor(value: number | null): string {
+  if (value == null) return '#FFFFFF';
+  const clamped = Math.max(1, Math.min(10, value));
+  const hue = ((clamped - 1) / 9) * 120;
+  return onColorForHsl(hue, 65, 45);
 }

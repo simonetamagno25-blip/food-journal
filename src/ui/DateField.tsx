@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { localYMD, parseYMD } from '../domain/dates';
 import { useTheme } from '../theme/ThemeContext';
+import { radius, space, touchTarget, type } from '../theme/tokens';
 
 /** Date input (YYYY-MM-DD): typable field plus a calendar button that opens
  *  the native date picker. */
@@ -18,26 +19,32 @@ export function DateField({
 }) {
   const { palette } = useTheme();
   const [showPicker, setShowPicker] = useState(false);
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.label, { color: palette.textMuted }]}>{label}</Text>
+      <Text style={[type.label, styles.label, { color: palette.textMuted }]}>{label}</Text>
       <View style={styles.row}>
         <TextInput
           value={value}
           onChangeText={onChange}
           placeholder="YYYY-MM-DD"
           placeholderTextColor={palette.textMuted}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           style={[
+            type.body,
             styles.input,
             {
               backgroundColor: palette.surfaceAlt,
               color: palette.text,
-              borderColor: palette.border,
+              borderColor: focused ? palette.primary : palette.border,
+              borderWidth: focused ? 1.5 : 1,
             },
           ]}
         />
         <Pressable
           onPress={() => setShowPicker(true)}
+          android_ripple={{ color: palette.border, borderless: false }}
           style={[
             styles.calendarBtn,
             { backgroundColor: palette.surfaceAlt, borderColor: palette.border },
@@ -61,22 +68,19 @@ export function DateField({
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: 14 },
-  label: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  wrap: { marginBottom: space.lg },
+  label: { marginBottom: space.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   input: {
     flex: 1,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 15,
-    height: 48,
+    borderRadius: radius.md,
+    paddingHorizontal: space.lg,
+    height: touchTarget,
   },
   calendarBtn: {
-    height: 48,
-    width: 48,
-    borderRadius: 12,
+    height: touchTarget,
+    width: touchTarget,
+    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

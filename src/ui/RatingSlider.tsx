@@ -1,7 +1,8 @@
 import Slider from '@react-native-community/slider';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
+import { space } from '../theme/tokens';
 import { RatingBadge } from './RatingBadge';
 
 /** 20-step rating slider: 0.5 to 10 in half-point increments. */
@@ -32,5 +33,5 @@ export function RatingSlider({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

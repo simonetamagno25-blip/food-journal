@@ -7,6 +7,7 @@ import { PlaceWithRating } from '../domain/types';
 import { useI18n } from '../i18n/I18nContext';
 import { listCities, listPlaces } from '../repositories/places';
 import { useTheme } from '../theme/ThemeContext';
+import { hairline, radius, space, type } from '../theme/tokens';
 import { Button, Dropdown } from './Controls';
 import { RatingBadge } from './RatingBadge';
 
@@ -53,7 +54,7 @@ export function SuggestModal({
           style={[styles.sheet, { backgroundColor: palette.surface }]}
           onPress={(e) => e.stopPropagation()}
         >
-          <Text style={[styles.title, { color: palette.text }]}>
+          <Text style={[styles.title, type.heading, { color: palette.text }]}>
             {t('whereTonight')}
           </Text>
           <Dropdown
@@ -63,7 +64,7 @@ export function SuggestModal({
             labelOf={(v) => (v === ALL ? t('allCategories') : v)}
             onChange={setCategory}
           />
-          <View style={{ height: 10 }} />
+          <View style={{ height: space.md }} />
           {cities.length > 0 && (
             <Dropdown
               label={t('city')}
@@ -73,7 +74,7 @@ export function SuggestModal({
               onChange={setCity}
             />
           )}
-          <View style={{ height: 16 }} />
+          <View style={{ height: space.lg }} />
 
           {result ? (
             <Pressable
@@ -87,14 +88,14 @@ export function SuggestModal({
               ]}
             >
               <View style={{ flex: 1 }}>
-                <Text style={{ color: palette.text, fontSize: 18, fontWeight: '800' }}>
+                <Text style={[type.heading, { color: palette.text }]}>
                   {result.name}
                 </Text>
-                <Text style={{ color: palette.textMuted, marginTop: 2 }}>
+                <Text style={[type.body, { color: palette.textMuted, marginTop: space.xs / 2 }]}>
                   {result.category}
                   {result.city ? ` · ${result.city}` : ''}
                 </Text>
-                <Text style={{ color: palette.primary, marginTop: 6, fontWeight: '700' }}>
+                <Text style={[type.bodyStrong, { color: palette.primary, marginTop: space.xs + 2 }]}>
                   {t('openPlace')} →
                 </Text>
               </View>
@@ -109,7 +110,7 @@ export function SuggestModal({
           ) : null}
 
           <Button title={result ? t('repick') : t('pick')} onPress={pick} />
-          <View style={{ height: 8 }} />
+          <View style={{ height: space.sm }} />
           <Button title={t('close')} variant="ghost" onPress={onClose} />
         </Pressable>
       </Pressable>
@@ -120,19 +121,19 @@ export function SuggestModal({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: 36,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    padding: space.xl,
+    paddingBottom: space.xxxl + space.xs,
   },
-  title: { fontSize: 18, fontWeight: '800', marginBottom: 14 },
+  title: { marginBottom: space.lg },
   result: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
-    marginBottom: 14,
+    gap: space.md,
+    borderRadius: radius.md,
+    borderWidth: hairline,
+    padding: space.md,
+    marginBottom: space.lg,
   },
 });

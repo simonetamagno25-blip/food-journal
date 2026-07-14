@@ -4,6 +4,7 @@ import { getCategories } from '../domain/categories';
 import { PlaceFilter } from '../domain/types';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeContext';
+import { radius, space, touchTarget, type } from '../theme/tokens';
 import { Segmented } from './Controls';
 
 const RATINGS = [6, 7, 8, 9];
@@ -183,10 +184,10 @@ function FlagChip({
       ]}
     >
       <Text
-        style={{
-          color: active ? palette.primaryText : palette.text,
-          fontWeight: '600',
-        }}
+        style={[
+          type.label,
+          { color: active ? palette.primaryText : palette.text },
+        ]}
       >
         {label}
       </Text>
@@ -195,20 +196,20 @@ function FlagChip({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6, paddingBottom: 8 },
+  wrap: { gap: space.sm, paddingBottom: space.sm },
   search: {
-    borderRadius: 12,
+    ...type.body,
+    borderRadius: radius.md,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    height: 46,
-    fontSize: 15,
+    paddingHorizontal: space.md + 2,
+    height: touchTarget,
   },
-  label: { fontSize: 12, fontWeight: '700', marginTop: 8 },
-  flagRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  label: { ...type.label, marginTop: space.sm },
+  flagRow: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
   flagChip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 20,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md + 2,
+    borderRadius: radius.xl,
     borderWidth: 1,
   },
 });

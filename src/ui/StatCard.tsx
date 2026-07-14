@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
+import { space, tabularNums, type } from '../theme/tokens';
 import { Card } from './Card';
 
 export function StatCard({
@@ -15,12 +16,18 @@ export function StatCard({
   const { palette } = useTheme();
   return (
     <Card style={styles.card}>
-      <Text style={[styles.label, { color: palette.textMuted }]}>{label}</Text>
-      <Text style={[styles.value, { color: palette.text }]} numberOfLines={1}>
+      <Text style={[type.overline, { color: palette.textMuted }]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text
+        style={[type.stat, tabularNums, styles.value, { color: palette.text }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {value}
       </Text>
       {hint ? (
-        <Text style={[styles.hint, { color: palette.textMuted }]} numberOfLines={1}>
+        <Text style={[type.caption, { color: palette.textMuted }]} numberOfLines={1}>
           {hint}
         </Text>
       ) : (
@@ -31,8 +38,6 @@ export function StatCard({
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, minWidth: 150 },
-  label: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
-  value: { fontSize: 26, fontWeight: '800' },
-  hint: { fontSize: 12, marginTop: 4 },
+  card: { flex: 1, minWidth: 150, gap: space.xs },
+  value: { marginTop: space.xs },
 });

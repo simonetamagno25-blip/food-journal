@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -10,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
+import { elevation, hairline, radius, space, touchTarget, type } from '../theme/tokens';
 
 export function Dropdown<T extends string>({
   label,
@@ -29,24 +31,34 @@ export function Dropdown<T extends string>({
   return (
     <View>
       {label ? (
-        <Text style={[styles.fieldLabel, { color: palette.textMuted }]}>{label}</Text>
+        <Text style={[type.label, styles.fieldLabel, { color: palette.textMuted }]}>
+          {label}
+        </Text>
       ) : null}
       <Pressable
         onPress={() => setOpen(true)}
+        android_ripple={{ color: palette.border }}
         style={[
           styles.dropdown,
           { backgroundColor: palette.surfaceAlt, borderColor: palette.border },
         ]}
       >
-        <Text style={{ color: palette.text, fontSize: 15, fontWeight: '600' }}>
-          {labelOf(value)}
-        </Text>
+        <Text style={[type.bodyStrong, { color: palette.text }]}>{labelOf(value)}</Text>
         <Ionicons name="chevron-down" size={18} color={palette.textMuted} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <View style={[styles.sheet, { backgroundColor: palette.surface }]}>
-            {options.map((opt) => {
+        <Pressable
+          style={[styles.backdrop, { backgroundColor: palette.overlay }]}
+          onPress={() => setOpen(false)}
+        >
+          <View
+            style={[
+              styles.sheet,
+              { backgroundColor: palette.elevated },
+              elevation(3, palette.shadow),
+            ]}
+          >
+            {options.map((opt, i) => {
               const active = opt === value;
               return (
                 <Pressable
@@ -55,14 +67,17 @@ export function Dropdown<T extends string>({
                     onChange(opt);
                     setOpen(false);
                   }}
-                  style={[styles.sheetRow, { borderBottomColor: palette.border }]}
+                  android_ripple={{ color: palette.border }}
+                  style={[
+                    styles.sheetRow,
+                    i > 0 && { borderTopWidth: hairline, borderTopColor: palette.divider },
+                  ]}
                 >
                   <Text
-                    style={{
-                      color: active ? palette.primary : palette.text,
-                      fontSize: 16,
-                      fontWeight: active ? '800' : '500',
-                    }}
+                    style={[
+                      active ? type.bodyStrong : type.body,
+                      { color: active ? palette.primary : palette.text },
+                    ]}
                   >
                     {labelOf(opt)}
                   </Text>
@@ -83,10 +98,16 @@ export function Button({
   title,
   onPress,
   variant = 'primary',
+  disabled = false,
+  loading = false,
+  icon,
 }: {
   title: string;
   onPress: () => void;
   variant?: 'primary' | 'ghost' | 'danger';
+  disabled?: boolean;
+  loading?: boolean;
+  icon?: keyof typeof Ionicons.glyphMap;
 }) {
   const { palette } = useTheme();
   const bg =
@@ -96,20 +117,31 @@ export function Button({
       ? palette.danger
       : 'transparent';
   const color =
-    variant === 'ghost' ? palette.text : palette.primaryText;
+    variant === 'ghost' ? palette.text : variant === 'danger' ? '#FFFFFF' : palette.primaryText;
+  const rippleColor = variant === 'ghost' ? palette.border : 'rgba(255,255,255,0.18)';
+  const isBlocked = disabled || loading;
   return (
     <Pressable
       onPress={onPress}
+      disabled={isBlocked}
+      android_ripple={isBlocked ? undefined : { color: rippleColor }}
       style={({ pressed }) => [
         styles.btn,
         {
           backgroundColor: bg,
           borderColor: variant === 'ghost' ? palette.border : bg,
-          opacity: pressed ? 0.7 : 1,
+          opacity: isBlocked ? 0.45 : pressed ? 0.85 : 1,
         },
       ]}
     >
-      <Text style={[styles.btnText, { color }]}>{title}</Text>
+      {loading ? (
+        <ActivityIndicator size="small" color={color} />
+      ) : (
+        <>
+          {icon ? <Ionicons name={icon} size={18} color={color} /> : null}
+          <Text style={[type.button, { color }]}>{title}</Text>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -132,11 +164,19 @@ export function Field({
   error?: string;
 }) {
   const { palette } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const borderColor = error
+    ? palette.danger
+    : focused
+    ? palette.primary
+    : palette.border;
   return (
     <View style={styles.fieldWrap}>
-      <Text style={[styles.fieldLabel, { color: palette.textMuted }]}>
-        {label}
-      </Text>
+      {label ? (
+        <Text style={[type.label, styles.fieldLabel, { color: palette.textMuted }]}>
+          {label}
+        </Text>
+      ) : null}
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -144,19 +184,24 @@ export function Field({
         placeholderTextColor={palette.textMuted}
         keyboardType={keyboardType}
         multiline={multiline}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         style={[
+          type.body,
           styles.input,
           {
             backgroundColor: palette.surfaceAlt,
             color: palette.text,
-            borderColor: error ? palette.danger : palette.border,
-            height: multiline ? 96 : 48,
+            borderColor,
+            borderWidth: focused && !error ? 1.5 : 1,
+            height: multiline ? 104 : touchTarget,
+            paddingTop: multiline ? space.md : 0,
             textAlignVertical: multiline ? 'top' : 'center',
           },
         ]}
       />
       {error ? (
-        <Text style={[styles.error, { color: palette.danger }]}>{error}</Text>
+        <Text style={[type.caption, styles.error, { color: palette.danger }]}>{error}</Text>
       ) : null}
     </View>
   );
@@ -186,6 +231,7 @@ export function Segmented<T extends string | number>({
           <Pressable
             key={String(opt)}
             onPress={() => onChange(opt)}
+            android_ripple={{ color: palette.border, borderless: false }}
             style={[
               styles.chip,
               {
@@ -195,10 +241,10 @@ export function Segmented<T extends string | number>({
             ]}
           >
             <Text
-              style={{
-                color: active ? palette.primaryText : palette.text,
-                fontWeight: '600',
-              }}
+              style={[
+                type.label,
+                { color: active ? palette.primaryText : palette.text },
+              ]}
             >
               {labelOf ? labelOf(opt) : String(opt)}
             </Text>
@@ -211,52 +257,53 @@ export function Segmented<T extends string | number>({
 
 const styles = StyleSheet.create({
   btn: {
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 12,
+    flexDirection: 'row',
+    gap: space.sm,
+    minHeight: touchTarget,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  btnText: { fontSize: 15, fontWeight: '700' },
-  fieldWrap: { marginBottom: 14 },
-  fieldLabel: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
+  fieldWrap: { marginBottom: space.lg },
+  fieldLabel: { marginBottom: space.sm },
   input: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 15,
+    borderRadius: radius.md,
+    paddingHorizontal: space.lg,
   },
-  error: { fontSize: 12, marginTop: 4 },
-  segRow: { gap: 8, paddingVertical: 2 },
+  error: { marginTop: space.xs },
+  segRow: { gap: space.sm, paddingVertical: 2 },
   chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 20,
+    minHeight: 36,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md + 2,
+    borderRadius: radius.pill,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dropdown: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    height: 48,
+    paddingHorizontal: space.lg,
+    height: touchTarget,
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
-    padding: 24,
+    padding: space.xxl,
   },
-  sheet: { borderRadius: 16, overflow: 'hidden' },
+  sheet: { borderRadius: radius.lg, overflow: 'hidden' },
   sheetRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.lg,
   },
 });

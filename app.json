@@ -12,6 +12,7 @@
     },
     "android": {
       "package": "com.simonetamagno.foodjournal",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#FDFAF7",
         "foregroundImage": "./assets/android-icon-foreground.png"
@@ -26,7 +27,23 @@
       "expo-sqlite",
       "expo-sharing",
       "expo-localization",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Food Journal accede alle foto per allegare immagini di scontrini e piatti / Food Journal accesses your photos to attach receipt and dish images.",
+          "cameraPermission": "Food Journal usa la fotocamera per fotografare scontrini e piatti / Food Journal uses the camera to photograph receipts and dishes."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FDFAF7"
+        }
+      ]
     ]
   }
 }

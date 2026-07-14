@@ -20,6 +20,7 @@ import {
 import { Dish, Place, Visit } from '../domain/types';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeContext';
+import { radius, space, type } from '../theme/tokens';
 import { Button } from './Controls';
 
 export function ShareCardModal({
@@ -84,7 +85,7 @@ export function ShareCardModal({
           onPress={(e) => e.stopPropagation()}
         >
           <View style={styles.header}>
-            <Text style={{ color: palette.text, fontSize: 18, fontWeight: '800' }}>
+            <Text style={[type.heading, { color: palette.text }]}>
               {t('share')}
             </Text>
             <Pressable onPress={onClose}>
@@ -142,7 +143,7 @@ export function ShareCardModal({
             </ViewShot>
           </ScrollView>
 
-          <View style={{ gap: 10, marginTop: 14 }}>
+          <View style={{ gap: space.sm, marginTop: space.lg }}>
             <Button title={t('shareCard')} onPress={shareImage} />
             <Button title={t('shareText')} variant="ghost" onPress={shareText} />
             <Button title={t('sharePackage')} variant="ghost" onPress={sharePackage} />
@@ -160,16 +161,16 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: 36,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    padding: space.xl,
+    paddingBottom: space.xxxl + space.xs,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    marginBottom: space.lg,
   },
   card: { borderRadius: 18, overflow: 'hidden' },
   cardImage: { width: '100%', height: 170 },

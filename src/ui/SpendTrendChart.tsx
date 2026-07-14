@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SpendTrendPoint } from '../domain/spendTrend';
 import { usePrefs } from '../prefs/PrefsContext';
 import { useTheme } from '../theme/ThemeContext';
+import { radius, space, tabularNums, type } from '../theme/tokens';
 
 const MAX_BAR_HEIGHT = 110;
 
@@ -18,7 +19,7 @@ export function SpendTrendChart({ trend }: { trend: SpendTrendPoint[] }) {
     <View style={styles.chart}>
       {trend.map((p) => (
         <View key={p.year} style={styles.col}>
-          <Text style={[styles.value, { color: palette.text }]}>
+          <Text style={[styles.value, tabularNums, { color: palette.text }]}>
             {currency}
             {p.avgSpend >= 100 ? Math.round(p.avgSpend) : p.avgSpend.toFixed(2)}
           </Text>
@@ -31,7 +32,7 @@ export function SpendTrendChart({ trend }: { trend: SpendTrendPoint[] }) {
               },
             ]}
           />
-          <Text style={[styles.year, { color: palette.textMuted }]}>
+          <Text style={[styles.year, tabularNums, { color: palette.textMuted }]}>
             {p.year}
           </Text>
         </View>
@@ -44,11 +45,11 @@ const styles = StyleSheet.create({
   chart: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 14,
-    paddingVertical: 8,
+    gap: space.md,
+    paddingVertical: space.sm,
   },
   col: { alignItems: 'center', flex: 1, maxWidth: 80 },
-  bar: { width: '70%', borderRadius: 6 },
-  value: { fontSize: 11, fontWeight: '700', marginBottom: 4 },
-  year: { fontSize: 12, fontWeight: '700', marginTop: 4 },
+  bar: { width: '68%', borderRadius: radius.sm, minHeight: 8 },
+  value: { ...type.caption, fontWeight: '700', marginBottom: space.xs },
+  year: { ...type.caption, fontWeight: '700', marginTop: space.xs },
 });
