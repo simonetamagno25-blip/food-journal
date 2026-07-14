@@ -123,8 +123,8 @@ export default function PlaceEdit() {
     if (path) setMedia((m) => [...m, { kind, path }]);
   };
 
-  const scanReceipt = async () => {
-    const uri = await pickReceiptImage();
+  const runReceiptScan = async (source: 'camera' | 'library') => {
+    const uri = await pickReceiptImage(source);
     if (!uri) return;
     const text = await recognizeTextFromImage(uri);
     if (text == null) {
@@ -137,6 +137,14 @@ export default function PlaceEdit() {
       return;
     }
     setPricePaid(String(total));
+  };
+
+  const scanReceipt = () => {
+    Alert.alert(t('readReceipt'), undefined, [
+      { text: t('fromCamera'), onPress: () => runReceiptScan('camera') },
+      { text: t('fromGallery'), onPress: () => runReceiptScan('library') },
+      { text: t('cancel'), style: 'cancel' },
+    ]);
   };
 
   const removeMedia = (idx: number) => {

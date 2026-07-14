@@ -51,8 +51,8 @@ export default function VisitEdit() {
     })();
   }, [id]);
 
-  const scanReceipt = async () => {
-    const uri = await pickReceiptImage();
+  const runReceiptScan = async (source: 'camera' | 'library') => {
+    const uri = await pickReceiptImage(source);
     if (!uri) return;
     const text = await recognizeTextFromImage(uri);
     if (text == null) {
@@ -65,6 +65,14 @@ export default function VisitEdit() {
       return;
     }
     setSpend(String(total));
+  };
+
+  const scanReceipt = () => {
+    Alert.alert(t('readReceipt'), undefined, [
+      { text: t('fromCamera'), onPress: () => runReceiptScan('camera') },
+      { text: t('fromGallery'), onPress: () => runReceiptScan('library') },
+      { text: t('cancel'), style: 'cancel' },
+    ]);
   };
 
   const save = async () => {

@@ -103,6 +103,12 @@ export default function PlaceDetail() {
     load();
   };
 
+  const spends = visits
+    .filter((v) => v.spend != null)
+    .map((v) => v.spend as number);
+  const avgSpend =
+    spends.length > 0 ? spends.reduce((a, b) => a + b, 0) / spends.length : null;
+
   if (!place) return <View style={{ flex: 1, backgroundColor: palette.bg }} />;
 
   return (
@@ -180,6 +186,13 @@ export default function PlaceDetail() {
         </View>
         <RatingBadge value={avg} size="lg" />
       </View>
+
+      {avgSpend != null && (
+        <Text style={{ color: palette.textMuted, marginTop: 8 }}>
+          {t('avgBill')}: {place.currency ?? currency} {avgSpend.toFixed(2)}
+          {spends.length > 1 ? ` · ${spends.length} ${t('visits')}` : ''}
+        </Text>
+      )}
 
       {tags.length > 0 && (
         <View style={styles.tagRow}>

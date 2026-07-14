@@ -113,6 +113,9 @@ export const DICT: Record<Lang, Record<string, string>> = {
     importPlaceDone: 'Locale importato.',
     importPlaceError: 'Pacchetto locale non valido.',
     readReceipt: 'Leggi scontrino',
+    fromCamera: 'Fotocamera',
+    fromGallery: 'Dalla galleria',
+    avgBill: 'Media conto',
     receiptUnavailable:
       'OCR non disponibile in Expo Go: serve la app installata (APK).',
     receiptNoTotal: 'Totale non trovato sullo scontrino.',
@@ -248,6 +251,9 @@ export const DICT: Record<Lang, Record<string, string>> = {
     importPlaceDone: 'Place imported.',
     importPlaceError: 'Invalid place package.',
     readReceipt: 'Scan receipt',
+    fromCamera: 'Camera',
+    fromGallery: 'From gallery',
+    avgBill: 'Average bill',
     receiptUnavailable:
       'OCR not available in Expo Go: use the installed app (APK).',
     receiptNoTotal: 'Could not find a total on the receipt.',
