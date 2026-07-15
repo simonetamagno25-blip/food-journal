@@ -1,0 +1,48 @@
+export const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS places (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  address TEXT,
+  city TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL,
+  to_try INTEGER NOT NULL DEFAULT 0,
+  favorite INTEGER NOT NULL DEFAULT 0,
+  blacklisted INTEGER NOT NULL DEFAULT 0,
+  currency TEXT
+);
+CREATE TABLE IF NOT EXISTS place_tags (
+  place_id INTEGER NOT NULL,
+  tag TEXT NOT NULL,
+  PRIMARY KEY (place_id, tag),
+  FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS visits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  place_id INTEGER NOT NULL,
+  date TEXT NOT NULL,
+  rating INTEGER NOT NULL,
+  spend REAL,
+  notes TEXT,
+  kind TEXT,
+  FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS dishes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  place_id INTEGER NOT NULL,
+  visit_id INTEGER,
+  name TEXT NOT NULL,
+  price REAL,
+  rating INTEGER,
+  notes TEXT,
+  FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS media (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  place_id INTEGER,
+  dish_id INTEGER,
+  kind TEXT NOT NULL,
+  path TEXT NOT NULL
+);
+`;

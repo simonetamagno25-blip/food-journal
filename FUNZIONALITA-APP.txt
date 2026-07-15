@@ -1,0 +1,174 @@
+====================================================================
+FOOD JOURNAL - ELENCO COMPLETO DELLE FUNZIONALITA'
+(aggiornato al 2 luglio 2026)
+====================================================================
+
+App mobile personale, 100% offline (nessun account, nessun cloud):
+tutti i dati restano sul telefono, in un database SQLite locale.
+
+--------------------------------------------------------------------
+1. BACHECA (dashboard)
+--------------------------------------------------------------------
+- Statistiche filtrabili per periodo: Tutto / Giorno / Settimana /
+  Mese / Anno
+- Numero di locali visitati
+- Voto medio complessivo
+- Spesa totale (somma di quanto pagato nelle visite)
+- Locale preferito (quello col voto medio piu' alto nel periodo)
+- Piatto preferito (quello col voto piu' alto)
+- Bottone "Dove andiamo stasera?": pesca un locale a caso tra i
+  tuoi, con filtri opzionali per categoria e citta'. La scelta e'
+  pesata sui voti (i locali che ti sono piaciuti di piu' escono piu'
+  spesso; i posti nuovi senza voto hanno comunque una chance).
+  I locali in blacklist ("Mai piu'") non vengono MAI suggeriti.
+  Dal risultato puoi aprire la scheda del locale o ripescare.
+- ANDAMENTO PREZZI (inflazione): grafico a barre con la spesa media
+  a visita per anno, filtrabile per categoria (es. quanto costava
+  una pizzata nel 2024 vs oggi)
+
+--------------------------------------------------------------------
+2. LOCALI
+--------------------------------------------------------------------
+- Elenco dei tuoi locali come card con foto di copertina, nome,
+  categoria, citta', numero visite e badge del voto medio colorato
+  (rosso = basso, verde = alto)
+- Ricerca per nome
+- Filtri rapidi: Preferiti (stella), Da provare, Mai piu' (teschio),
+  TAG personalizzati, categoria, voto minimo, fascia di prezzo,
+  citta'
+- SISTEMA A TAG: etichette personalizzabili per contesto
+  (#romantico, #pranzodilavoro, #vegano, #petfriendly...); si
+  scrivono separate da virgola nella scheda di modifica, appaiono
+  come chip nelle card e nella scheda, e si filtrano con un tocco
+- BLACKLIST "MAI PIU'": tocca il teschio nella scheda di un locale
+  per marcare i posti dove non tornare; appare il teschio rosso
+  sulla card, c'e' il filtro dedicato e il locale sparisce per
+  sempre dai suggerimenti di "Dove andiamo stasera?"
+- Aggiunta locale con: nome, categoria, indirizzo, citta', note
+  personali, foto del locale, foto del menu, PDF del menu
+- CITTA' NORMALIZZATE: "pordenone", "PORDENONE" e "Pordenone" sono
+  la stessa citta' (salvata con la maiuscola giusta, una sola voce
+  nei filtri anche per i dati vecchi)
+- Categorie predefinite (Ristorante, Pizzeria, Pub, Bar...) +
+  possibilita' di crearne di nuove
+- Prima visita registrabile direttamente alla creazione (voto 1-10,
+  data, prezzo pagato)
+- Interruttore "Da provare": segna un locale che non hai ancora
+  visitato (niente prima visita); appare con un badge dedicato
+  nelle liste e il flag sparisce da solo alla prima visita
+  registrata
+- Preferiti: stella nella scheda del locale per marcare i posti del
+  cuore, con filtro rapido nell'elenco
+
+--------------------------------------------------------------------
+3. SCHEDA LOCALE
+--------------------------------------------------------------------
+- Intestazione con nome, categoria, citta', indirizzo, badge voto
+  medio, stella preferito, teschio "Mai piu'", eventuale etichetta
+  "Da provare", chip dei tag
+- CONDIVISIONE (icona in alto, senza cloud):
+  * CARD SOCIAL: genera un'immagine colorata col tema della tua app
+    (foto del locale, voto medio, piatti migliori, commento, tag) e
+    apre il menu di condivisione nativo (WhatsApp, Instagram...)
+  * Condividi come messaggio: testo formattato pronto da incollare
+  * Invia pacchetto (JSON): esporta il singolo locale con visite,
+    piatti e tag; chi usa la stessa app lo importa dalle
+    Impostazioni ("Importa locale condiviso")
+- Galleria foto (del locale e dei piatti)
+- Note personali
+- Menu: foto e PDF, apribili/condivisibili
+- Storico visite: data, voto, spesa, note; eliminazione singola
+- Piatti provati: nome, prezzo, voto, foto; tocca per modificare
+- Aggiungi visita (data, voto 1-10, spesa, note)
+- LEGGI SCONTRINO (OCR offline): fotografi lo scontrino e l'app
+  legge da sola il totale e lo mette nel campo Spesa (riconosce
+  TOTALE / TOT. / IMPORTO, virgole e migliaia all'italiana).
+  Nota: l'OCR usa ML Kit on-device e funziona nell'app installata
+  (APK); in Expo Go appare un avviso.
+- Aggiungi piatto (nome, prezzo, voto, commenti, foto)
+- Modifica ed eliminazione del locale (con tutti i dati collegati)
+
+--------------------------------------------------------------------
+4. PIATTI
+--------------------------------------------------------------------
+- Elenco di tutti i piatti provati in tutti i locali, con foto,
+  voto, prezzo e locale di provenienza
+- Tocca un piatto per modificarlo
+
+--------------------------------------------------------------------
+5. IMPOSTAZIONI
+--------------------------------------------------------------------
+- Tema Scuro / Chiaro
+- Colore app: RUOTA DEI COLORI circolare (trascini il pallino per
+  scegliere qualsiasi tonalita') + 10 preset rapidi (incluso il
+  grigio neutro). Il colore scelto tinge TUTTA l'app: sfondi, card,
+  bordi, bottoni ed evidenziazioni, sia in tema scuro che chiaro.
+  Leggibilita' sempre garantita (saturazione e luminosita' le
+  gestisce l'app).
+- Lingua: Italiano, English, Espanol, Francais, Deutsch, Portugues
+- PREFERENZE:
+  * Schermata iniziale: scegli se l'app si apre sulla Bacheca o
+    direttamente sull'elenco Locali
+  * Ordinamento locali predefinito: piu' recenti / voto piu' alto /
+    alfabetico (si applica sempre, senza rimettere i filtri)
+  * Valuta: simbolo (Euro, $, sterlina, yen, CHF) applicato a tutti i
+    prezzi mostrati nell'app
+  * Categoria predefinita: se aggiungi quasi sempre "Ristorante" o
+    "Bar", impostala come default e risparmi un tocco a ogni nuovo
+    locale
+  * Lista locali compatta: interruttore che trasforma le card grandi
+    con foto in righe piccole (nome, categoria, tag e voto), comodo
+    con centinaia di locali
+- PANNELLO DEBUG NASCOSTO (per chi sviluppa): tocca 7 volte la
+  scritta "Food Journal v1.0.0" in fondo alle Impostazioni; si apre
+  un sottomenu con "Inietta 50 locali fittizi" per i test, "Elimina
+  intero database" in un colpo e lo stato SQLite in diretta
+  (versione schema, righe per tabella, integrity check)
+- Gestione dati:
+  * Esporta JSON (backup completo condivisibile)
+  * Esporta CSV (visite in formato tabella, apribile in Excel)
+  * Importa JSON (ripristina un backup, anche vecchio)
+  * Importa locale condiviso (il "pacchetto locale" ricevuto da un
+    amico si aggiunge ai tuoi senza toccare il resto)
+  * Data dell'ultimo backup automatico + condivisione dello stesso
+  * PULIZIA CACHE / FOTO ORFANE: rimuove i riferimenti a foto di
+    locali/piatti eliminati, cancella i file immagine rimasti
+    orfani nella memoria dell'app e ottimizza il database (VACUUM)
+  * CANCELLA TUTTO (RESET): il "bottone rosso" che svuota database
+    e foto riportando l'app allo stato di fabbrica, protetto da
+    DOPPIA conferma (i backup automatici non vengono toccati)
+- I backup includono anche tag e blacklist (i vecchi backup si
+  importano comunque senza problemi)
+
+--------------------------------------------------------------------
+6. BACKUP AUTOMATICO
+--------------------------------------------------------------------
+- A ogni avvio l'app salva da sola un backup JSON completo
+  (massimo uno al giorno) in una cartella interna
+- Conserva le ultime 5 copie, le piu' vecchie vengono eliminate
+- Nessuna configurazione necessaria: funziona e basta
+
+--------------------------------------------------------------------
+7. SCORCIATOIE E LINK RAPIDI (base per i widget)
+--------------------------------------------------------------------
+- L'app risponde ai link "foodjournal://": ad esempio
+  foodjournal://place/edit apre subito "Aggiungi locale".
+  Con un'app di scorciatoie Android (o i collegamenti rapidi del
+  launcher) puoi creare bottoni sulla home tipo "Aggiungi visita".
+  Veri widget di home screen richiedono la build nativa (APK) e
+  sono il passo successivo naturale.
+
+--------------------------------------------------------------------
+NOTE TECNICHE (per chi sviluppa)
+--------------------------------------------------------------------
+- Expo SDK 57 / React Native + TypeScript, router a tab
+- Database SQLite locale con migrazioni automatiche (i dati
+  esistenti sopravvivono agli aggiornamenti dell'app)
+- Ruota colori: libreria reanimated-color-picker (puro JS,
+  compatibile con APK standalone)
+- Card social: react-native-view-shot + condivisione nativa
+- OCR: @react-native-ml-kit/text-recognition (solo build nativa)
+- 73 test automatici (Jest); comandi: npm test, npx tsc --noEmit,
+  npx expo start
+- Documentazione: README.md, specifiche e piani in docs/superpowers/
+====================================================================
