@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
 import React, { useEffect, useRef } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
 import { useI18n } from '../../src/i18n/I18nContext';
 import { usePrefs } from '../../src/prefs/PrefsContext';
 import { useTheme } from '../../src/theme/ThemeContext';
@@ -23,13 +24,39 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: palette.bg },
+        headerStyle: {
+          backgroundColor: palette.bg,
+          borderBottomWidth: 0,
+          shadowColor: 'transparent',
+          elevation: 0,
+        },
         headerTintColor: palette.text,
-        headerTitleStyle: { fontWeight: '800', fontSize: 20 },
+        headerTitleStyle: { fontWeight: '800', fontSize: 22, letterSpacing: -0.4 },
+        headerRight: () => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('settings')}
+            hitSlop={12}
+            onPress={() => router.push('/settings')}
+            style={({ pressed }) => ({
+              paddingHorizontal: 16,
+              paddingVertical: 6,
+              opacity: pressed ? 0.5 : 1,
+            })}
+          >
+            <Ionicons name="settings-outline" size={23} color={palette.text} />
+          </Pressable>
+        ),
         tabBarStyle: {
           backgroundColor: palette.surface,
-          borderTopColor: palette.border,
+          borderTopColor: palette.divider,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          height: 64,
+          paddingTop: 6,
+          paddingBottom: 8,
         },
+        tabBarItemStyle: { paddingVertical: 4 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.2 },
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.textMuted,
       }}
@@ -58,15 +85,6 @@ export default function TabsLayout() {
           title: t('dishes'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="fast-food" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: t('settings'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings" color={color} size={size} />
           ),
         }}
       />

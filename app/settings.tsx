@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Stack } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -13,45 +14,45 @@ import {
   Text,
   View,
 } from 'react-native';
-import { toCsv, toJson } from '../../src/domain/export';
-import { parseBackup } from '../../src/domain/import';
-import { getCategories } from '../../src/domain/categories';
-import { findOrphanFiles } from '../../src/domain/maintenance';
-import { parsePlacePackage } from '../../src/domain/placePackage';
+import { toCsv, toJson } from '../src/domain/export';
+import { parseBackup } from '../src/domain/import';
+import { getCategories } from '../src/domain/categories';
+import { findOrphanFiles } from '../src/domain/maintenance';
+import { parsePlacePackage } from '../src/domain/placePackage';
 import {
   deleteAllMediaFiles,
   deleteMediaFile,
   listMediaFiles,
-} from '../../src/media/files';
+} from '../src/media/files';
 import {
   cleanupOrphanMedia,
   listReferencedMediaPaths,
   resetAllData,
   vacuumDatabase,
-} from '../../src/repositories/maintenance';
+} from '../src/repositories/maintenance';
 import {
   DbDebugInfo,
   getDbDebugInfo,
   seedTestData,
-} from '../../src/repositories/debug';
-import { APP_VERSION } from '../../src/version';
-import { importPlacePackage } from '../../src/repositories/placePackage';
-import { usePrefs } from '../../src/prefs/PrefsContext';
+} from '../src/repositories/debug';
+import { APP_VERSION } from '../src/version';
+import { importPlacePackage } from '../src/repositories/placePackage';
+import { usePrefs } from '../src/prefs/PrefsContext';
 import {
   CURRENCIES,
   Currency,
   SortOrder,
   StartScreen,
-} from '../../src/prefs/prefs';
-import { useI18n } from '../../src/i18n/I18nContext';
-import { Lang, LANGUAGES } from '../../src/i18n/strings';
-import { latestAutoBackup } from '../../src/repositories/autoBackup';
-import { loadBackup, restoreBackup } from '../../src/repositories/backup';
-import { useTheme } from '../../src/theme/ThemeContext';
+} from '../src/prefs/prefs';
+import { useI18n } from '../src/i18n/I18nContext';
+import { Lang, LANGUAGES } from '../src/i18n/strings';
+import { latestAutoBackup } from '../src/repositories/autoBackup';
+import { loadBackup, restoreBackup } from '../src/repositories/backup';
+import { useTheme } from '../src/theme/ThemeContext';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import ColorPicker, { HueCircular } from 'reanimated-color-picker';
-import { hexToHue, NEUTRAL_HUE, ThemeMode } from '../../src/theme/themes';
-import { Button, Dropdown, Segmented } from '../../src/ui/Controls';
+import { hexToHue, NEUTRAL_HUE, ThemeMode } from '../src/theme/themes';
+import { Button, Dropdown, Segmented } from '../src/ui/Controls';
 
 export default function Settings() {
   const { palette, mode, setMode, hue, setHue } = useTheme();
@@ -183,7 +184,9 @@ export default function Settings() {
   };
 
   return (
-    <ScrollView
+    <>
+      <Stack.Screen options={{ title: t('settings') }} />
+      <ScrollView
       style={{ backgroundColor: palette.bg }}
       contentContainerStyle={styles.content}
     >
@@ -443,6 +446,7 @@ export default function Settings() {
         </Pressable>
       </Modal>
     </ScrollView>
+    </>
   );
 }
 

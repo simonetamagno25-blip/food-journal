@@ -9,11 +9,11 @@ import {
 
 test('dark palette is tinted by hue and stays dark', () => {
   const p = buildPalette('dark', 200);
-  expect(p.bg).toBe('hsl(200, 22%, 8%)');
-  expect(p.surface).toBe('hsl(200, 18%, 13%)');
-  expect(p.primary).toBe('hsl(200, 85%, 58%)');
+  expect(p.bg).toBe('hsl(200, 16%, 5%)');
+  expect(p.surface).toBe('hsl(200, 14%, 11%)');
+  expect(p.primary).toBe('hsl(200, 88%, 60%)');
   expect(p.text).toBe('#FFFFFF');
-  expect(p.danger).toBe('#E5484D');
+  expect(p.danger).toBe('#F1656A');
 });
 
 test('light palette is tinted by hue and stays light', () => {
@@ -25,8 +25,8 @@ test('light palette is tinted by hue and stays light', () => {
 
 test('neutral hue produces a gray palette', () => {
   const p = buildPalette('dark', NEUTRAL_HUE);
-  expect(p.bg).toBe('hsl(0, 0%, 8%)');
-  expect(p.primary).toBe('hsl(0, 0%, 62%)');
+  expect(p.bg).toBe('hsl(0, 0%, 5%)');
+  expect(p.primary).toBe('hsl(0, 0%, 64%)');
 });
 
 test('hexToHue converts known accents', () => {

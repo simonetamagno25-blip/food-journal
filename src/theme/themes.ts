@@ -96,26 +96,29 @@ export function buildPalette(mode: ThemeMode, hue: number): Palette {
   const hsl = (sat: number, light: number) =>
     `hsl(${h}, ${neutral ? 0 : sat}%, ${light}%)`;
   if (mode === 'dark') {
-    const pSat = neutral ? 0 : 85;
-    const pLight = neutral ? 62 : 58;
+    const pSat = neutral ? 0 : 88;
+    const pLight = neutral ? 64 : 60;
     return {
-      bg: hsl(22, 8),
-      surface: hsl(18, 13),
-      surfaceAlt: hsl(16, 17),
-      elevated: hsl(16, 16),
+      // Near-black base so cards and the tab bar read clearly above it and the
+      // whole app gains a more contemporary, higher-contrast feel.
+      bg: hsl(16, 5),
+      surface: hsl(14, 11),
+      surfaceAlt: hsl(15, 15),
+      // Tonal elevation must sit ABOVE surface — brightest of the neutral steps.
+      elevated: hsl(14, 19),
       text: '#FFFFFF',
-      textMuted: hsl(8, 64),
-      primary: neutral ? 'hsl(0, 0%, 62%)' : hsl(85, 58),
+      textMuted: hsl(12, 63),
+      primary: neutral ? 'hsl(0, 0%, 64%)' : hsl(88, 60),
       primaryText: onColorForHsl(h, pSat, pLight),
-      primarySoft: neutral ? 'hsl(0, 0%, 20%)' : hsl(38, 20),
-      border: hsl(14, 23),
-      divider: hsl(12, 18),
+      primarySoft: neutral ? 'hsl(0, 0%, 22%)' : hsl(40, 22),
+      border: hsl(12, 22),
+      divider: hsl(10, 16),
       danger: '#F1656A',
       success: '#3DD68C',
       warning: '#E3B341',
       info: '#5B9DEF',
       shadow: '#000000',
-      overlay: 'rgba(0, 0, 0, 0.6)',
+      overlay: 'rgba(0, 0, 0, 0.66)',
     };
   }
   const pSat = neutral ? 0 : 80;

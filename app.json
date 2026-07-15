@@ -3,7 +3,7 @@
     "name": "Food Journal",
     "slug": "fjapp",
     "scheme": "foodjournal",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.simonetamagno.foodjournal",
-      "versionCode": 1,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#FDFAF7",
         "foregroundImage": "./assets/android-icon-foreground.png"
